@@ -426,30 +426,35 @@ function heard(t,bad){lastHeard=t;const h=$('#heard');if(h){h.textContent=t;h.st
 function micHint(){return esc(lastHeard)||(KB?'Touche le micro rouge, puis le micro du clavier, dicte « Alice 12, Bob 5, valider » et appuie sur Envoyer.':dict||rec?'Appuie sur le micro et dis : « Alice 12, Bob 5, valider ».':'Tape la phrase, ou utilise le micro de ton clavier pour la dicter.')}
 
 /* ---------- Micro ---------- */
-let dict=null,rec=null,listening=false;
+let dict=null,listening=false,micT,srObj=null;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!window.claude?.use&&SR){rec=true}
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const KB=IOS&&!!window.claude?.use;
-let micT;
+/* Reconnaissance du navigateur (Safari sur iPhone, ou page hors de Claude) ; dictée Claude ailleurs */
+let rec=!!SR&&(IOS||!window.claude?.use);
+let KB=IOS&&!SR;
+const kbMsg='Touche le champ texte, puis le micro du clavier (en bas), dicte et appuie sur Envoyer.';
 function setupMic(){
  const b=$('#mic');if(!b)return;
  b.hidden=!(dict||rec||KB);
  b.classList.toggle('on',listening);
  b.onclick=()=>{
-  if(KB){const v=$('#vt');v.focus();heard('Touche maintenant le micro du clavier (en bas), dicte, puis appuie sur Envoyer.');return}
-  if(dict){
-   if(listening){dict.stop().catch(()=>{});return}
-   heard('Démarrage du micro…');clearTimeout(micT);micT=setTimeout(()=>{if(!listening){heard('Le micro ne répond pas ici : touche le champ et utilise le micro du clavier.',true);$('#vt')?.focus()}},5000);
-   dict.start().catch(e=>{listening=false;setupMic();heard(e&&String(e.message||e).includes('not_granted')?'Micro refusé : tape la phrase à la place.':'Le micro n’a pas démarré, réessaie.',true)});
+  if(rec&&(IOS||!dict)){
+   if(listening&&srObj){srObj.stop();return}
+   const r=new SR();r.lang='fr-FR';r.interimResults=true;r.continuous=false;
+   let fin='',part='',done=false;
+   r.onstart=()=>{listening=true;setupMic();heard('J\u2019écoute… dis « Alice 12, Bob 5, valider »')};
+   r.onresult=e=>{fin='';part='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else part+=x[0].transcript}heard('… '+(fin||part))};
+   r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){rec=false;KB=IOS;done=true;heard(IOS?'Le micro n\u2019est pas autorisé ici. '+kbMsg:'Micro refusé : tape la phrase à la place.',true);if(IOS)$('#vt')?.focus()}else if(e.error==='no-speech'){done=true;heard('Je n\u2019ai rien entendu, réessaie.',true)}};
+   r.onend=()=>{listening=false;srObj=null;setupMic();const t=(fin||part).trim();if(t&&!done){done=true;applyVoice(t)}};
+   srObj=r;heard('Démarrage du micro…');
+   try{r.start()}catch(e){heard('Le micro n\u2019a pas démarré. '+kbMsg,true)}
    return;
   }
-  if(rec){
-   if(listening&&rec.stop){rec.stop();return}
-   const r=new SR();r.lang='fr-FR';r.interimResults=true;r.continuous=false;
-   r.onresult=e=>{let fin='',part='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else part+=x[0].transcript}if(part)heard('… '+part);if(fin)applyVoice(fin)};
-   r.onend=()=>{listening=false;setupMic()};r.onerror=e=>{listening=false;setupMic();if(e.error==='not-allowed')heard('Micro refusé : tape la phrase à la place.',true)};
-   rec=r;listening=true;setupMic();heard('J’écoute…');try{r.start()}catch(e){}
+  if(KB){$('#vt').focus();heard(kbMsg);return}
+  if(dict){
+   if(listening){dict.stop().catch(()=>{});return}
+   heard('Démarrage du micro…');clearTimeout(micT);micT=setTimeout(()=>{if(!listening){heard('Le micro ne répond pas ici. '+kbMsg,true);$('#vt')?.focus()}},5000);
+   dict.start().catch(e=>{listening=false;setupMic();heard(e&&String(e.message||e).includes('not_granted')?'Micro refusé : tape la phrase à la place.':'Le micro n\u2019a pas démarré, réessaie.',true)});
   }
  };
 }
