@@ -33,3 +33,9 @@ Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / �
 Les idées sont gardées gratuitement dans un Google Sheets, et chaque nouvelle idée est envoyée par mail.
 Installation : suivre les étapes en tête de `apps-script/boite-a-idees.gs`, puis coller l'URL de l'application Web
 dans `const IDEES_URL=''` en haut du script de `index.html`.
+
+## Réglages
+Bouton en haut à droite : couleur principale (jaune, bleu, vert, rose, orange, violet) et thème (Auto, Clair, Sombre), gardés sur le téléphone.
+
+---
+© 2026 · Fait par Kévin Steinlein pour ma Chlo ♥

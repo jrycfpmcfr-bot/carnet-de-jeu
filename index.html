@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#ffd23f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<script>
+{const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f']];let a={};try{a=JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){}const c=COULEURS.find(x=>x[0]===a.couleur)||COULEURS[0],r=document.documentElement;r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');if(a.theme==='light'||a.theme==='dark')r.dataset.theme=a.theme;}
+</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#17150f);--paper:light-dark(#fffdf6,#24211a);--ink:light-dark(#1b1a17,#f6f0dd);--mut:light-dark(#5d5747,#b8ae94);--line:light-dark(#c3d4f0,#3b372b);--red:light-dark(#d9302a,#ff6b57);--blue:light-dark(#1d4fc4,#93b2ff);--soft:light-dark(#fff3c4,#2f2b20)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -96,6 +99,16 @@ tfoot td.lead{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-weight:800;max-width:calc(100% - 32px);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 .foot{font-size:13px;color:var(--mut);padding:24px 0 8px}
+.top .gear{margin-left:auto;width:44px;padding:0;display:grid;place-items:center}
+.top .gear svg{width:22px;height:22px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:48px;height:48px;padding:0;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink)}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.modes button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.credit{text-align:center;font-size:13px;color:var(--ink);opacity:.75;padding:8px 16px calc(20px + env(safe-area-inset-bottom))}
+.credit .heart{color:var(--red)}
 .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
 .tabs button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
@@ -135,8 +148,9 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px
 </style>
 </head>
 <body>
-<claude-header class="top"><button id="back" hidden aria-label="Retour aux parties">‹ Parties</button><h1 id="ttl">Carnet de jeu</h1></claude-header>
+<claude-header class="top"><button id="back" hidden aria-label="Retour aux parties">‹ Parties</button><h1 id="ttl">Carnet de jeu</h1><button class="gear" id="gear" aria-label="Réglages : couleur et thème"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></claude-header>
 <main class="band"><div class="wrap" id="app"><h2>Carnet de jeu</h2><p>Chargement…</p></div></main>
+<footer class="credit">© 2026 · Fait par Kévin Steinlein pour ma Chlo <span class="heart" aria-label="avec amour">♥</span></footer>
 <div class="modal" id="setup" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="s-ttl" id="setup-box"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -618,6 +632,33 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#setup').hidden
 $('#back').onclick=home;
 
 let tt0;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(tt0);tt0=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- Réglages : couleur et thème ---------- */
+const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f']];
+const MODES=[['auto','Auto (comme le téléphone)'],['light','Clair'],['dark','Sombre']];
+let look=(()=>{try{return JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){return {}}})();
+function applyLook(){
+ const c=COULEURS.find(x=>x[0]===look.couleur)||COULEURS[0],r=document.documentElement;
+ r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');
+ if(look.theme==='light'||look.theme==='dark')r.dataset.theme=look.theme;else delete r.dataset.theme;
+ const dark=look.theme==='dark'||(look.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?c[3]:c[2];
+}
+function saveLook(){try{localStorage.setItem('carnet-de-jeu-apparence',JSON.stringify(look))}catch(e){}applyLook();drawSettings()}
+function drawSettings(){
+ const box=$('#setup-box'),c=look.couleur||'jaune',t=look.theme||'auto';
+ box.innerHTML=`<h3 id="s-ttl">Réglages</h3>
+ <label>Couleur principale</label><div class="swatches">${COULEURS.map(([id,n,l])=>`<button class="swatch" data-col="${id}" style="--sw:${l}" aria-label="${n}" title="${n}" aria-pressed="${id===c}"></button>`).join('')}</div>
+ <label>Thème</label><div class="modes">${MODES.map(([id,n])=>`<button data-mode="${id}" aria-pressed="${id===t}">${n}</button>`).join('')}</div>
+ <p class="hint">La couleur et le thème sont gardés sur ce téléphone.</p>
+ <div class="row" style="margin-top:18px"><button id="sclose" style="flex:1">Fermer</button></div>`;
+ box.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{look.couleur=b.dataset.col;saveLook()});
+ box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{look.theme=b.dataset.mode;saveLook()});
+ $('#sclose').onclick=close;
+}
+$('#gear').onclick=()=>{drawSettings();$('#setup').hidden=false};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyLook)}catch(e){}
+applyLook();
 
 /* ---------- Démarrage ---------- */
 function hot(){}
