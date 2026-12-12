@@ -25,10 +25,6 @@ Ouvre `index.html` dans un navigateur, ou héberge-le (GitHub Pages, Netlify…)
 Sous le classement de chaque partie : une zone de texte par joueur, gardée avec la partie.
 
 ## Boîte à idées
-Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
-Les idées sont stockées dans un projet Supabase séparé :
-1. Créer un projet sur supabase.com.
-2. SQL Editor › New query : coller `supabase/boite-a-idees.sql`, puis Run.
-3. Project Settings › API : copier la Project URL et la clé publique (« publishable »)
-   dans `const SUPA={url:'',key:''}` en haut du script de `index.html`. Jamais la clé secrète.
-Le statut (En cours, Réalisée, Pas retenue), la réponse et la suppression des idées se gèrent dans Supabase › Table Editor › jeu_idees.
+Onglet « Boîte à idées » : l'idée part par mail (application mail du téléphone, préremplie).
+L'adresse qui reçoit les idées se règle dans `const IDEE_MAIL=''` en haut du script de `index.html`.
+Chacun retrouve sur son téléphone la liste des idées qu'il a envoyées.
