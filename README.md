@@ -24,7 +24,12 @@ Ouvre `index.html` dans un navigateur, ou héberge-le (GitHub Pages, Netlify…)
 ## Notes par joueur
 Sous le classement de chaque partie : une zone de texte par joueur, gardée avec la partie.
 
+## Saisie par joueur
+Dans chaque partie, un grand champ par joueur : écris le score (12, douze, moins 3), Entrée passe au joueur suivant, puis valide la manche.
+Pour les feuilles de décompte (Yams…), écris la catégorie et les points (« brelan 18 »).
+
 ## Boîte à idées
-Onglet « Boîte à idées » : l'idée part par mail (application mail du téléphone, préremplie).
-L'adresse qui reçoit les idées se règle dans `const IDEE_MAIL=''` en haut du script de `index.html`.
-Chacun retrouve sur son téléphone la liste des idées qu'il a envoyées.
+Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
+Les idées sont gardées gratuitement dans un Google Sheets, et chaque nouvelle idée est envoyée par mail.
+Installation : suivre les étapes en tête de `apps-script/boite-a-idees.gs`, puis coller l'URL de l'application Web
+dans `const IDEES_URL=''` en haut du script de `index.html`.
