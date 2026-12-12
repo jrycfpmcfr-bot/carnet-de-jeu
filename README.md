@@ -15,7 +15,7 @@ Appuie sur le micro (ou tape la phrase) :
 - Feuilles de décompte : « Alice brelan 18 full », « Bob les 6 24 », « Alice trajets 54 ratés 8 »
 - « annuler » : annule la dernière action
 
-Le micro utilise la dictée de Claude dans la page publiée, sinon la reconnaissance vocale du navigateur (Chrome, Edge, Safari).
+Le micro utilise la reconnaissance vocale du navigateur (Safari, Chrome, Edge).
 Sans micro disponible, la dictée du clavier du téléphone dans le champ texte marche aussi.
 
 ## Lancer

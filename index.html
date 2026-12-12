@@ -159,32 +159,6 @@ function sync(p){if(!DB)return;queue('p_'+p.id,p)}
 function syncNames(){if(DB)queue('prefs',{names:S.names,updatedAt:Date.now()})}
 function queue(id,obj){const q=wq[id]||(wq[id]={busy:false,next:null});q.next=JSON.parse(JSON.stringify(obj));if(!q.busy)flush(id)}
 async function flush(id){const q=wq[id];if(!q.next){q.busy=false;return}q.busy=true;const v=q.next;q.next=null;try{await DB.doc(COL+'/'+id).set(v)}catch(e){}flush(id)}
-async function initDb(){
- if(!window.claude?.use)return;
- try{
-  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!db||!user)return;
-  const id=await user.id();if(!id)return;
-  const col='data/users/'+id;
-  const snap=await Promise.race([db.collection(col).get(),new Promise((_,r)=>setTimeout(()=>r('timeout'),10000))]);
-  if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
-  DB=db;COL=col;
-  const seen=new Set();let changed=false;
-  for(const d of snap.docs){
-   const v=d.data();
-   if(d.id==='prefs'){const n=[...new Set([...(v.names||[]),...S.names])].slice(0,24);if(n.length!==S.names.length){S.names=n;changed=true}continue}
-   const r=JSON.parse(JSON.stringify(v));seen.add(r.id);
-   const l=P(r.id);
-   if(!l){S.parties.push(r);changed=true}
-   else if((r.updatedAt||0)>(l.updatedAt||0)){Object.assign(l,r);changed=true}
-   else if((l.updatedAt||0)>(r.updatedAt||0))sync(l);
-  }
-  for(const p of S.parties)if(!seen.has(p.id))sync(p);
-  syncNames();
-  if(changed){saveLocal();render()}
- }catch(e){}
-}
-
 /* ---------- Calculs ---------- */
 function totals(p){
  const g=GM[p.g];
@@ -366,7 +340,7 @@ function homeHTML(){
  return `<div class="hero"><div><h2>À qui le tour de compter ?</h2><p>Choisis un jeu, entre les joueurs, puis note les manches au doigt ou à la voix : « Alice 12, Bob 5, valider ».</p></div></div>
  <h3 class="sec">Parties</h3>${cards?`<div class="parties">${cards}</div>`:`<div class="empty">Aucune partie pour l'instant. Choisis un jeu ci-dessous pour commencer.</div>`}
  <h3 class="sec">Nouvelle partie</h3><input id="q" type="search" placeholder="Chercher un jeu" aria-label="Chercher un jeu" style="margin-bottom:12px"><div class="games" id="games">${tiles}</div>
- <p class="foot">Les parties sont gardées sur cet appareil${DB?' et dans ton compte Claude':''}.</p>`;
+ <p class="foot">Les parties sont gardées sur cet appareil.</p>`;
 }
 function bindHome(){
  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>setup(b.dataset.g));
@@ -429,8 +403,8 @@ function micHint(){return esc(lastHeard)||(KB?'Touche le micro rouge, puis le mi
 let dict=null,listening=false,micT,srObj=null;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-/* Reconnaissance du navigateur (Safari sur iPhone, ou page hors de Claude) ; dictée Claude ailleurs */
-let rec=!!SR&&(IOS||!window.claude?.use);
+/* Reconnaissance vocale du navigateur (Safari, Chrome, Edge), comme la liste de courses */
+let rec=!!SR;
 let KB=IOS&&!SR;
 const kbMsg='Touche le champ texte, puis le micro du clavier (en bas), dicte et appuie sur Envoyer.';
 function setupMic(){
@@ -438,7 +412,7 @@ function setupMic(){
  b.hidden=!(dict||rec||KB);
  b.classList.toggle('on',listening);
  b.onclick=()=>{
-  if(rec&&(IOS||!dict)){
+  if(rec){
    if(listening&&srObj){srObj.stop();return}
    const r=new SR();r.lang='fr-FR';r.interimResults=true;r.continuous=false;
    let fin='',part='',done=false;
@@ -458,18 +432,6 @@ function setupMic(){
   }
  };
 }
-async function initDict(){
- if(!window.claude?.use)return;
- try{
-  const d=await claude.use('dictation');if(!d)return;
-  dict=d;
-  d.onPartial(({text})=>heard('… '+text));
-  d.onFinal(({text})=>applyVoice(text));
-  d.onState(({state})=>{listening=state==='listening';if(listening)heard('J’écoute…');setupMic()});
-  setupMic();const h=$('#heard');if(h&&!lastHeard)h.textContent='Appuie sur le micro et dis : « Alice 12, Bob 5, valider ».';
- }catch(e){}
-}
-
 /* ---------- Nouvelle partie ---------- */
 function setup(gid){
  const g=GM[gid];
@@ -524,7 +486,6 @@ function start(data){
  if(view.p&&!P(view.p))view.p=null;
  render();
  window.claude?.hot?.snapshot?.(()=>({S,view}));
- initDict();initDb();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
