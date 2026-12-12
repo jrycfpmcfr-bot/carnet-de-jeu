@@ -4,7 +4,8 @@ Carnet de scores pour jeux de société, pensé pour le téléphone. Un seul fic
 
 ## Jeux inclus
 Odin, Sea Salt & Paper, Uno, Codenames, Carnaval, Skyjo, 6 qui prend !, Flip 7, Yams, 7 Wonders,
-Les Aventuriers du Rail, Wingspan, Belote, Tarot, Rami, Papayoo, Mölkky, Scrabble, Dixit, Carcassonne, et un « Jeu libre ».
+Les Aventuriers du Rail, Wingspan, Belote, Tarot, Rami, Papayoo, Mölkky, Scrabble, Dixit, Carcassonne,
+Azul, Splendor, Love Letter, Dutch, Phase 10, et un « Jeu libre ».
 
 ## Remplir à la voix
 Appuie sur le micro (ou tape la phrase) :
@@ -27,6 +28,10 @@ Sous le classement de chaque partie : une zone de texte par joueur, gardée avec
 ## Saisie par joueur
 Dans chaque partie, un grand champ par joueur : écris le score (12, douze, moins 3), Entrée passe au joueur suivant, puis valide la manche.
 Pour les feuilles de décompte (Yams…), écris la catégorie et les points (« brelan 18 »).
+
+## Calculatrice de points
+À côté du champ de chaque joueur : on touche les cartes ou les bonus, le total s'ajoute tout seul, puis « Mettre ».
+Valeurs propres à chaque jeu (Uno, Skyjo, Flip 7 avec x2, Azul, Dutch, Phase 10…), boutons +1 / +5 / +10 pour les autres.
 
 ## Boîte à idées
 Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
