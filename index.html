@@ -129,6 +129,9 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px
 .erow input{font-size:22px;font-weight:800;min-height:52px;text-align:center}
 .erow input.bad{border-color:var(--red)}
 .entry .go{margin-top:4px}
+.eval{display:flex;gap:8px}
+.eval input{flex:1}
+.eval .sign{flex:none;width:52px;min-height:52px;padding:0;font-size:24px}
 </style>
 </head>
 <body>
@@ -478,7 +481,7 @@ function setupMic(){
 function entryHTML(p){
  const g=GM[p.g];
  if(g.k==='s')return `<div class="entry"><h3>Saisie par joueur</h3><p class="hint">Écris la catégorie et les points, puis Entrée. Ex. : « brelan 18 », « full », « les 6 24 ».</p>${p.players.map((n,i)=>`<div class="erow"><label for="e-${i}">${esc(n)}</label><input id="e-${i}" data-es="${i}" autocomplete="off" enterkeyhint="done" placeholder="${esc(g.id==='yams'?'brelan 18':g.cats[0].n.split(' ')[0].toLowerCase()+' 12')}"></div>`).join('')}</div>`;
- return `<div class="entry"><h3>Manche ${p.rounds.length+1} : score de chaque joueur</h3>${p.players.map((n,i)=>`<div class="erow"><label for="e-${i}">${esc(n)}</label><input id="e-${i}" data-e="${i}" autocomplete="off" enterkeyhint="${i<p.players.length-1?'next':'done'}" placeholder="0" value="${p.pending[i]==null?'':esc(p.pending[i])}"></div>`).join('')}<button class="go" id="ego">Valider la manche ${p.rounds.length+1}</button></div>`;
+ return `<div class="entry"><h3>Manche ${p.rounds.length+1} : score de chaque joueur</h3>${p.players.map((n,i)=>`<div class="erow"><label for="e-${i}">${esc(n)}</label><div class="eval"><input id="e-${i}" data-e="${i}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="${i<p.players.length-1?'next':'done'}" placeholder="0" value="${p.pending[i]==null?'':esc(p.pending[i])}"><button type="button" class="ghost sign" data-sign="${i}" aria-label="Changer le signe de ${esc(n)}">±</button></div></div>`).join('')}<button class="go" id="ego">Valider la manche ${p.rounds.length+1}</button></div>`;
 }
 function val(text){if(!String(text).trim())return null;const n=toks(String(text)).find(x=>'n' in x);return n?n.n:undefined}
 function bindEntry(p){
@@ -489,6 +492,7 @@ function bindEntry(p){
   el.onchange=()=>touch(p);
  });
  const go=$('#ego');if(go)go.onclick=()=>{ins.forEach(el=>el.oninput());commit(p)};
+ document.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>{const el=ins[+b.dataset.sign],v=el.value.trim();el.value=v.startsWith('-')?v.slice(1):'-'+(v||'');el.oninput();el.focus()});
  document.querySelectorAll('[data-n]').forEach(el=>el.addEventListener('input',()=>{const e=$('#e-'+el.dataset.n);if(e)e.value=el.value}));
  document.querySelectorAll('[data-es]').forEach(el=>el.onkeydown=e=>{if(e.key!=='Enter'||!el.value.trim())return;e.preventDefault();const t=el.value,i=+el.dataset.es;applyVoice(p.players[i]+' '+t);const n=$('#e-'+i);if(n)n.focus()});
 }
