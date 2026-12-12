@@ -240,7 +240,7 @@ function toks(s){
 }
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 function wEq(a,b){return a===b||(b.length>=4&&lev(a,b)<=1)}
-function seqAt(t,i,seq){for(let k=0;k<seq.length;k++){const x=t[i+k];if(!x||!x.w||!wEq(x.w,seq[k]))return false}return true}
+function seqAt(t,i,seq){for(let k=0;k<seq.length;k++){const x=t[i+k];if(!x)return false;if('n' in x){if(String(x.n)!==seq[k])return false}else if(!wEq(x.w,seq[k]))return false}return true}
 function playerKeys(p){
  const keys=[];
  const firsts=p.players.map(n=>words(n)[0]);
@@ -310,7 +310,7 @@ function applyVoice(text){
   }
   touch(p);
  }
- if(r.commit&&g.k==='r'){commit(p);said.push('manche validée')}
+ if(r.commit&&g.k==='r'){if(commit(p))said.push('manche validée')}
  else render();
  heard(said.length?'Compris : '+said.join(' · '):'Je n’ai reconnu aucun joueur dans « '+text+' »',!said.length);
 }
@@ -323,12 +323,13 @@ function doUndo(){
  toast('Annulé');render();
 }
 function commit(p){
- if(!p.pending.some(v=>v!==null&&v!==''&&v!==undefined)){toast('Entre au moins un score');return}
+ if(!p.pending.some(v=>v!==null&&v!==''&&v!==undefined)){toast('Entre au moins un score');return false}
  pushUndo(p);
  p.rounds.push(p.players.map((_,i)=>{const v=p.pending[i];return v===null||v===''||v===undefined?0:+v}));
  p.pending=p.players.map(()=>null);
  touch(p);render();
  const tt=totals(p);if(ended(p,tt)){const w=p.players[order(p,tt)[0]];toast('Partie terminée : '+w+' gagne !')}
+ return true;
 }
 function newParty(gid,players,target,opts={}){
  const g=GM[gid];
@@ -397,7 +398,7 @@ function partyHTML(p){
  <div class="sheet-h"><span class="badge" style="background:${g.c}">${esc(ini(p.name))}</span><h2>${esc(p.name)}</h2><div class="chips">${chips}</div></div>
  ${end?`<div class="win">${esc(p.players[o[0]])} gagne avec ${tt[o[0]]} points</div>`:''}
  <details class="rule"><summary>Règle de score</summary><p>${esc(g.d)}</p></details>
- <div class="voice"><button class="mic" id="mic" hidden aria-label="Dicter les scores">${MIC}</button><form id="vf"><input id="vt" autocomplete="off" placeholder="Ex. : ${esc(ex)}" aria-label="Phrase de score"><button>OK</button></form><div class="heard" id="heard">${micHint()}</div></div>
+ <div class="voice"><button class="mic" id="mic" hidden aria-label="Dicter les scores">${MIC}</button><form id="vf"><input id="vt" autocomplete="off" enterkeyhint="send" placeholder="Ex. : ${esc(ex)}" aria-label="Phrase de score"><button>OK</button></form><div class="heard" id="heard">${micHint()}</div></div>
  <div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
  <div class="bar">${g.k==='r'?`<button id="commit" class="grow">Valider la manche ${p.rounds.length+1}</button>`:''}<button class="ghost" id="undo">Annuler</button><button class="ghost" id="again">Rejouer</button>${g.k==='r'&&!end?`<button class="ghost" id="stop">Terminer</button>`:''}</div>
  <h3 class="sec" style="padding:0 16px">Classement</h3>
@@ -422,19 +423,24 @@ function bindParty(p){
 }
 let lastHeard='';
 function heard(t,bad){lastHeard=t;const h=$('#heard');if(h){h.textContent=t;h.style.color=bad?'var(--red)':''}}
-function micHint(){return esc(lastHeard)||(dict||rec?'Appuie sur le micro et dis : « Alice 12, Bob 5, valider ».':'Tape la phrase, ou utilise le micro de ton clavier pour la dicter.')}
+function micHint(){return esc(lastHeard)||(KB?'Touche le micro rouge, puis le micro du clavier, dicte « Alice 12, Bob 5, valider » et appuie sur Envoyer.':dict||rec?'Appuie sur le micro et dis : « Alice 12, Bob 5, valider ».':'Tape la phrase, ou utilise le micro de ton clavier pour la dicter.')}
 
 /* ---------- Micro ---------- */
 let dict=null,rec=null,listening=false;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!window.claude?.use&&SR){rec=true}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const KB=IOS&&!!window.claude?.use;
+let micT;
 function setupMic(){
  const b=$('#mic');if(!b)return;
- b.hidden=!(dict||rec);
+ b.hidden=!(dict||rec||KB);
  b.classList.toggle('on',listening);
  b.onclick=()=>{
+  if(KB){const v=$('#vt');v.focus();heard('Touche maintenant le micro du clavier (en bas), dicte, puis appuie sur Envoyer.');return}
   if(dict){
    if(listening){dict.stop().catch(()=>{});return}
+   heard('Démarrage du micro…');clearTimeout(micT);micT=setTimeout(()=>{if(!listening){heard('Le micro ne répond pas ici : touche le champ et utilise le micro du clavier.',true);$('#vt')?.focus()}},5000);
    dict.start().catch(e=>{listening=false;setupMic();heard(e&&String(e.message||e).includes('not_granted')?'Micro refusé : tape la phrase à la place.':'Le micro n’a pas démarré, réessaie.',true)});
    return;
   }
