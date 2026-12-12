@@ -418,7 +418,7 @@ function setupMic(){
    let fin='',part='',done=false;
    r.onstart=()=>{listening=true;setupMic();heard('J\u2019écoute… dis « Alice 12, Bob 5, valider »')};
    r.onresult=e=>{fin='';part='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else part+=x[0].transcript}heard('… '+(fin||part))};
-   r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){rec=false;KB=IOS;done=true;heard(IOS?'Le micro n\u2019est pas autorisé ici. '+kbMsg:'Micro refusé : tape la phrase à la place.',true);if(IOS)$('#vt')?.focus()}else if(e.error==='no-speech'){done=true;heard('Je n\u2019ai rien entendu, réessaie.',true)}};
+   r.onerror=e=>{if(/not-allowed|service-not-allowed/.test(e.error)){rec=false;KB=IOS;done=true;heard('Safari refuse le micro (code : '+e.error+'). '+kbMsg,true);if(IOS)$('#vt')?.focus()}else if(e.error==='no-speech'){done=true;heard('Je n\u2019ai rien entendu, réessaie. (code : no-speech)',true)}else{done=true;heard('Le micro s\u2019est arrêté (code : '+e.error+'). '+kbMsg,true)}};
    r.onend=()=>{listening=false;srObj=null;setupMic();const t=(fin||part).trim();if(t&&!done){done=true;applyVoice(t)}};
    srObj=r;heard('Démarrage du micro…');
    try{r.start()}catch(e){heard('Le micro n\u2019a pas démarré. '+kbMsg,true)}
