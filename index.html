@@ -96,6 +96,31 @@ tfoot td.lead{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-weight:800;max-width:calc(100% - 32px);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 .foot{font-size:13px;color:var(--mut);padding:24px 0 8px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+.tabs .count{display:inline-block;margin-left:6px;background:var(--red);color:#fff;border-radius:999px;padding:0 7px;font-size:13px}
+.notes{padding:0 16px 18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.notes label{font-weight:800;font-size:14px;display:block;margin-bottom:4px}
+textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px;border:2px solid var(--line);background:var(--paper);padding:10px 12px;resize:vertical}
+.idea-form{background:var(--paper);border-radius:16px;padding:14px;display:grid;gap:10px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.idea-form .row{margin:0;flex-wrap:wrap}
+.idea-form .row input{flex:1 1 160px}
+.ifilters{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 10px}
+.ifilters button{min-height:38px;font-size:14px;background:var(--paper);color:var(--ink)}
+.ifilters button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.idea-list{display:grid;gap:10px}
+.idea{background:var(--paper);border-radius:16px;padding:12px;display:flex;gap:12px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.idea.done{opacity:.75}
+.idea .votes{display:flex;flex-direction:column;gap:4px;flex:none}
+.idea .vote{min-height:38px;padding:0 8px;font-size:15px;background:var(--soft);color:var(--ink);display:flex;gap:6px;align-items:center;justify-content:space-between;min-width:62px}
+.idea .vote[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.idea-body{flex:1;display:grid;gap:6px;align-content:start}
+.idea-text{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
+.idea-reply{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:15px}
+.idea-foot{font-size:13px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{border-radius:999px;padding:2px 9px;font-weight:800;color:#fff;background:var(--blue)}
+.status.en-cours{background:#e8590c}.status.faite{background:#2b8a3e}.status.refusee{background:#868e96}
 </style>
 </head>
 <body>
@@ -139,9 +164,11 @@ const GAMES=[
 const GM=Object.fromEntries(GAMES.map(g=>[g.id,g]));
 
 /* ---------- État ---------- */
+/* Boîte à idées : projet Supabase (URL et clé PUBLIQUE « publishable », jamais la clé secrète) */
+const SUPA={url:'',key:''};
 const KEY='carnet-de-jeu-v1';
 let S={parties:[],names:[]};
-let view={p:null};
+let view={p:null,tab:'jeux'};
 let undo=[];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -320,8 +347,10 @@ function render(){
  const p=view.p&&P(view.p);
  $('#back').hidden=!p;
  $('#ttl').textContent=p?p.name:'Carnet de jeu';
- $('#app').innerHTML=p?partyHTML(p):homeHTML();
- if(p)bindParty(p);else bindHome();
+ const idees=!p&&view.tab==='idees';
+ $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():homeHTML();
+ if(p)bindParty(p);else if(idees)bindIdeas();else bindHome();
+ if(!p)bindTabs();
  hot();
 }
 function gameLine(g){
@@ -337,7 +366,7 @@ function homeHTML(){
   const g=GM[p.g],tt=totals(p),o=order(p,tt),end=ended(p,tt);
   return `<div class="party"><span class="badge" style="background:${g.c}">${esc(ini(p.name))}</span><div class="who"><b>${esc(p.name)}</b><div>${o.map(i=>esc(p.players[i])+' '+tt[i]).join(' · ')}</div><div>${end?'Terminée':g.k==='s'?'En cours':'Manche '+(p.rounds.length+1)} · ${new Date(p.updatedAt).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</div></div><div class="act"><button data-open="${esc(p.id)}">${end?'Voir':'Reprendre'}</button><button class="ghost" data-del="${esc(p.id)}">Supprimer</button></div></div>`}).join('');
  const tiles=GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="badge" style="background:${g.c}">${esc(ini(g.n))}</span><b>${esc(g.n)}</b><small>${esc(gameLine(g))}</small></button>`).join('');
- return `<div class="hero"><div><h2>À qui le tour de compter ?</h2><p>Choisis un jeu, entre les joueurs, puis note les manches au doigt ou à la voix : « Alice 12, Bob 5, valider ».</p></div></div>
+ return tabsHTML()+`<div class="hero"><div><h2>À qui le tour de compter ?</h2><p>Choisis un jeu, entre les joueurs, puis note les manches au doigt ou à la voix : « Alice 12, Bob 5, valider ».</p></div></div>
  <h3 class="sec">Parties</h3>${cards?`<div class="parties">${cards}</div>`:`<div class="empty">Aucune partie pour l'instant. Choisis un jeu ci-dessous pour commencer.</div>`}
  <h3 class="sec">Nouvelle partie</h3><input id="q" type="search" placeholder="Chercher un jeu" aria-label="Chercher un jeu" style="margin-bottom:12px"><div class="games" id="games">${tiles}</div>
  <p class="foot">Les parties sont gardées sur cet appareil.</p>`;
@@ -377,6 +406,8 @@ function partyHTML(p){
  <div class="bar">${g.k==='r'?`<button id="commit" class="grow">Valider la manche ${p.rounds.length+1}</button>`:''}<button class="ghost" id="undo">Annuler</button><button class="ghost" id="again">Rejouer</button>${g.k==='r'&&!end?`<button class="ghost" id="stop">Terminer</button>`:''}</div>
  <h3 class="sec" style="padding:0 16px">Classement</h3>
  <div class="rank">${o.map(i=>`<div><span class="n">${esc(p.players[i])}</span><i style="width:${Math.max(2,Math.abs(tt[i])/max*70)}%"></i>${tt[i]}</div>`).join('')}</div>
+ <h3 class="sec" style="padding:0 16px">Notes</h3>
+ <div class="notes">${p.players.map((n,i)=>`<div><label for="note-${i}">${esc(n)}</label><textarea id="note-${i}" data-note="${i}" rows="3" maxlength="2000" placeholder="Remarques, cartes à retenir, rappel…">${esc((p.notes||{})[i]||'')}</textarea></div>`).join('')}</div>
  </div>`;
 }
 function bindParty(p){
@@ -392,6 +423,7 @@ function bindParty(p){
  $('#undo').onclick=doUndo;
  $('#again').onclick=()=>newParty(p.g,p.players.slice(),p.target,{name:p.name,w:p.w});
  const st=$('#stop');if(st)st.onclick=()=>{pushUndo(p);p.done=true;touch(p);render()};
+ let nt;document.querySelectorAll('[data-note]').forEach(el=>el.oninput=()=>{(p.notes||(p.notes={}))[el.dataset.note]=el.value;clearTimeout(nt);nt=setTimeout(()=>touch(p),400)});
  $('#vf').onsubmit=e=>{e.preventDefault();const v=$('#vt').value;$('#vt').value='';applyVoice(v)};
  setupMic();
 }
@@ -432,6 +464,93 @@ function setupMic(){
   }
  };
 }
+/* ---------- Boîte à idées ---------- */
+const VOTES={pour:['👍','Pour'],contre:['👎','Contre'],neutre:['🤷','Je ne sais pas']};
+const STATUTS={'nouvelle':'Nouvelle','en-cours':'En cours','faite':'Réalisée','refusee':'Pas retenue'};
+const SORD={'en-cours':0,'nouvelle':1,'faite':2,'refusee':3};
+let sb=null,ideas=[],ivotes=[],ifilter='toutes',iState='idle',iErr='';
+const DEV=(()=>{try{let d=localStorage.getItem('carnet-de-jeu-appareil');if(!d){d='a'+uid()+uid();localStorage.setItem('carnet-de-jeu-appareil',d)}return d}catch(e){return 'a'+uid()+uid()}})();
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function tabsHTML(){
+ const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
+ return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${view.tab!=='idees'}">Parties</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button></div>`;
+}
+function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;render();if(view.tab==='idees')loadIdeas()})}
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+async function client(){
+ if(sb)return sb;
+ if(!SUPA.url||!SUPA.key)throw new Error('config');
+ if(!window.supabase?.createClient)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js');
+ sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false}});
+ return sb;
+}
+async function loadIdeas(){
+ if(iState==='loading')return;
+ iState='loading';iErr='';if(view.tab==='idees'&&!view.p)render();
+ try{
+  const c=await client();
+  const [a,b]=await Promise.all([c.from('jeu_idees').select('*'),c.from('jeu_votes').select('idee_id,appareil,vote')]);
+  if(a.error)throw a.error;if(b.error)throw b.error;
+  ideas=a.data||[];ivotes=b.data||[];iState='ok';
+ }catch(e){iState='error';iErr=e&&e.message==='config'?'config':(navigator.onLine===false?'offline':'error')}
+ if(view.tab==='idees'&&!view.p)render();
+}
+const nVotes=(id,k)=>ivotes.filter(v=>v.idee_id===id&&v.vote===k).length;
+const myVote=id=>(ivotes.find(v=>v.idee_id===id&&v.appareil===DEV)||{}).vote;
+const fmtDay=d=>{const t=new Date(d);return isNaN(t)?'':t.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})};
+function ideasHTML(){
+ const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
+ const list=ideas.filter(x=>ifilter==='toutes'||(ifilter==='etude'?['nouvelle','en-cours'].includes(x.statut):x.statut==='faite'))
+  .sort((a,b)=>(SORD[a.statut]??1)-(SORD[b.statut]??1)||(nVotes(b.id,'pour')-nVotes(b.id,'contre'))-(nVotes(a.id,'pour')-nVotes(a.id,'contre'))||String(b.le).localeCompare(String(a.le)));
+ const chips=[['toutes','Toutes',ideas.length],['etude',"À l'étude",open],['faites','Réalisées',ideas.filter(x=>x.statut==='faite').length]];
+ let body;
+ if(iErr==='config')body=`<div class="empty">La boîte à idées n'est pas encore reliée à sa base. Elle s'ouvrira dès que le projet Supabase sera branché.</div>`;
+ else if(iState==='error')body=`<div class="empty">${iErr==='offline'?'Pas de connexion internet : ':'Impossible de charger les idées : '}réessaie dans un moment. <button class="ghost" id="iretry" style="margin-top:10px">Réessayer</button></div>`;
+ else if(iState!=='ok')body=`<div class="empty">Chargement des idées…</div>`;
+ else body=list.length?list.map(x=>{const st=STATUTS[x.statut]?x.statut:'nouvelle';return `<article class="idea${st==='faite'?' done':''}" data-id="${esc(x.id)}">
+  <div class="votes" role="group" aria-label="Ton vote">${Object.entries(VOTES).map(([k,[e,l]])=>`<button type="button" class="vote" data-vote="${k}" aria-pressed="${myVote(x.id)===k}" aria-label="${l}" title="${l}">${e}<b>${nVotes(x.id,k)}</b></button>`).join('')}</div>
+  <div class="idea-body"><div class="idea-text">${esc(x.texte)}</div>
+  ${x.reponse?`<div class="idea-reply"><b>Réponse :</b> ${esc(x.reponse)}</div>`:''}
+  <div class="idea-foot"><span class="status ${st}">${STATUTS[st]}</span><span>par ${esc(x.par||'anonyme')} · le ${esc(fmtDay(x.le))}</span></div></div></article>`}).join(''):`<div class="empty">Aucune idée ici pour l'instant. Sois le premier à en proposer une !</div>`;
+ return tabsHTML()+`<div class="hero"><div><h2>Boîte à idées</h2><p>Une idée pour améliorer le carnet, un jeu à ajouter ? Écris-la ici. Vote 👍 pour, 👎 contre ou 🤷 je ne sais pas : les idées les plus soutenues remontent en haut.</p></div></div>
+ <form class="idea-form" id="ideaForm"><label for="ideaText" style="font-weight:800;font-size:14px">Ton idée</label>
+ <textarea id="ideaText" rows="3" maxlength="500" placeholder="Ex. : ajouter le jeu Azul"></textarea>
+ <div class="row"><input id="ideaBy" maxlength="40" placeholder="Ton prénom (facultatif)" aria-label="Ton prénom" value="${esc(lsGet('carnet-de-jeu-prenom'))}"><button id="ideaGo">Proposer l'idée</button></div></form>
+ <div class="ifilters">${chips.map(([k,l,n])=>`<button type="button" data-ifilter="${k}" aria-pressed="${ifilter===k}">${l} (${n})</button>`).join('')}</div>
+ <div class="idea-list">${body}</div>`;
+}
+function bindIdeas(){
+ if(iState==='idle')loadIdeas();
+ const r=$('#iretry');if(r)r.onclick=()=>loadIdeas();
+ document.querySelectorAll('[data-ifilter]').forEach(b=>b.onclick=()=>{ifilter=b.dataset.ifilter;render()});
+ $('#ideaForm').onsubmit=async e=>{
+  e.preventDefault();
+  const t=$('#ideaText').value.trim(),par=$('#ideaBy').value.trim().slice(0,40);
+  if(t.length<3){toast('Écris ton idée (3 caractères minimum)');return}
+  lsSet('carnet-de-jeu-prenom',par);
+  const btn=$('#ideaGo');btn.disabled=true;btn.textContent='Envoi…';
+  try{
+   const c=await client();
+   const {data,error}=await c.from('jeu_idees').insert({texte:t.slice(0,500),par}).select().single();
+   if(error)throw error;
+   ideas.push(data);ifilter='toutes';toast('Merci, idée envoyée !');render();
+  }catch(err){btn.disabled=false;btn.textContent='Proposer l’idée';toast(err&&err.message==='config'?'La boîte à idées n’est pas encore branchée':'Envoi impossible, réessaie')}
+ };
+ document.querySelectorAll('.idea [data-vote]').forEach(b=>b.onclick=async()=>{
+  const id=b.closest('.idea').dataset.id,k=b.dataset.vote,prev=myVote(id);
+  const old=ivotes.slice();
+  ivotes=ivotes.filter(v=>!(v.idee_id===id&&v.appareil===DEV));
+  if(prev!==k)ivotes.push({idee_id:id,appareil:DEV,vote:k});
+  render();
+  try{
+   const c=await client();
+   const {error}=prev===k?await c.from('jeu_votes').delete().eq('idee_id',id).eq('appareil',DEV):await c.from('jeu_votes').upsert({idee_id:id,appareil:DEV,vote:k});
+   if(error)throw error;
+  }catch(e){ivotes=old;render();toast('Vote non enregistré, réessaie')}
+ });
+}
+
 /* ---------- Nouvelle partie ---------- */
 function setup(gid){
  const g=GM[gid];
@@ -481,8 +600,9 @@ function start(data){
  const l=loadLocal();
  if(data&&data.S&&Array.isArray(data.S.parties))S=data.S;else if(l)S=l;
  if(data&&data.view)view=data.view;
+ view.tab=view.tab||'jeux';
  S.names=S.names||[];
- for(const p of S.parties){p.pending=p.pending||p.players.map(()=>null);p.sheet=p.sheet||{};p.rounds=p.rounds||[]}
+ for(const p of S.parties){p.pending=p.pending||p.players.map(()=>null);p.sheet=p.sheet||{};p.rounds=p.rounds||[];p.notes=p.notes||{}}
  if(view.p&&!P(view.p))view.p=null;
  render();
  window.claude?.hot?.snapshot?.(()=>({S,view}));

@@ -20,3 +20,15 @@ Sans micro disponible, la dictée du clavier du téléphone dans le champ texte 
 
 ## Lancer
 Ouvre `index.html` dans un navigateur, ou héberge-le (GitHub Pages, Netlify…). Les parties sont gardées dans le navigateur.
+
+## Notes par joueur
+Sous le classement de chaque partie : une zone de texte par joueur, gardée avec la partie.
+
+## Boîte à idées
+Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
+Les idées sont stockées dans un projet Supabase séparé :
+1. Créer un projet sur supabase.com.
+2. SQL Editor › New query : coller `supabase/boite-a-idees.sql`, puis Run.
+3. Project Settings › API : copier la Project URL et la clé publique (« publishable »)
+   dans `const SUPA={url:'',key:''}` en haut du script de `index.html`. Jamais la clé secrète.
+Le statut (En cours, Réalisée, Pas retenue), la réponse et la suppression des idées se gèrent dans Supabase › Table Editor › jeu_idees.
