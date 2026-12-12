@@ -1,1 +1,22 @@
-# carnet-de-jeu
+# Carnet de jeu
+
+Carnet de scores pour jeux de société, pensé pour le téléphone. Un seul fichier : `index.html`.
+
+## Jeux inclus
+Odin, Sea Salt & Paper, Uno, Codenames, Carnaval, Skyjo, 6 qui prend !, Flip 7, Yams, 7 Wonders,
+Les Aventuriers du Rail, Wingspan, Belote, Tarot, Rami, Papayoo, Mölkky, Scrabble, Dixit, Carcassonne, et un « Jeu libre ».
+
+## Remplir à la voix
+Appuie sur le micro (ou tape la phrase) :
+- « Alice 12, Bob 5, valider » : remplit la manche puis la valide
+- « Alice 2, les autres 0 » / « tout le monde 10 »
+- « Bob moins 3 », nombres en chiffres ou en lettres (« quatre-vingt-dix-sept »)
+- « Rouge gagne » (Codenames)
+- Feuilles de décompte : « Alice brelan 18 full », « Bob les 6 24 », « Alice trajets 54 ratés 8 »
+- « annuler » : annule la dernière action
+
+Le micro utilise la dictée de Claude dans la page publiée, sinon la reconnaissance vocale du navigateur (Chrome, Edge, Safari).
+Sans micro disponible, la dictée du clavier du téléphone dans le champ texte marche aussi.
+
+## Lancer
+Ouvre `index.html` dans un navigateur, ou héberge-le (GitHub Pages, Netlify…). Les parties sont gardées dans le navigateur.
