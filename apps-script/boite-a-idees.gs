@@ -4,15 +4,21 @@
  * Installation (une seule fois) :
  *  1. Crée un Google Sheets vide (sheets.new), nomme-le « Boîte à idées Carnet de jeu ».
  *  2. Menu Extensions › Apps Script. Efface le contenu, colle tout ce fichier, enregistre.
- *  3. Bouton Déployer › Nouveau déploiement › type « Application Web » :
+ *  3. Remplace CODE_ADMIN ci-dessous par un code à toi (il reste privé, dans ton compte Google).
+ *     Entre ce même code dans l'onglet « Qui es-tu ? » de l'appli pour répondre aux idées et les supprimer.
+ *  4. Bouton Déployer › Nouveau déploiement › type « Application Web » :
  *       Exécuter en tant que : Moi    ·    Qui a accès : Tout le monde
  *     Autorise l'accès quand Google le demande.
- *  4. Copie l'URL de l'application Web (elle finit par /exec) et colle-la dans
+ *  5. Copie l'URL de l'application Web (elle finit par /exec) et colle-la dans
  *     const IDEES_URL='' en haut du script de index.html.
+ *
+ * Mise à jour du script : Déployer › Gérer les déploiements › crayon › Version : Nouvelle version › Déployer
+ *   (garde la même adresse ; « Nouveau déploiement » en créerait une autre).
  *
  * Gestion : dans le tableau, onglet « Idees », change la colonne statut
  * (nouvelle, en-cours, faite, refusee) ou écris une reponse ; supprime une ligne pour retirer une idée.
  */
+const CODE_ADMIN = 'change-moi';
 const IDEES = ['id', 'texte', 'par', 'le', 'statut', 'reponse'];
 const VOTES = ['idee_id', 'appareil', 'vote'];
 
@@ -59,6 +65,23 @@ function doPost(e) {
       for (let i = v.length - 1; i >= 1; i--) if (v[i][0] === id && v[i][1] === app) sh.deleteRow(i + 1);
       if (['pour', 'contre', 'neutre'].includes(d.vote)) sh.appendRow([id, app, d.vote]);
       return json_({ ok: true });
+    }
+    if (d.action === 'repondre' || d.action === 'supprimer') {
+      if (CODE_ADMIN === 'change-moi' || String(d.code || '') !== CODE_ADMIN) return json_({ error: 'code' });
+      const sh = feuille_('Idees', IDEES), v = sh.getDataRange().getValues(), id = String(d.id || '');
+      for (let i = v.length - 1; i >= 1; i--) {
+        if (v[i][0] !== id) continue;
+        if (d.action === 'supprimer') {
+          sh.deleteRow(i + 1);
+          const sv = feuille_('Votes', VOTES), vv = sv.getDataRange().getValues();
+          for (let j = vv.length - 1; j >= 1; j--) if (vv[j][0] === id) sv.deleteRow(j + 1);
+        } else {
+          const st = ['nouvelle', 'en-cours', 'faite', 'refusee'].includes(d.statut) ? d.statut : v[i][4];
+          sh.getRange(i + 1, 5, 1, 2).setValues([[st, texte_(d.reponse, 1000)]]);
+        }
+        return json_({ ok: true });
+      }
+      return json_({ error: 'introuvable' });
     }
     return json_({ error: 'action' });
   } finally {

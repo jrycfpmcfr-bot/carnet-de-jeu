@@ -6,6 +6,11 @@
 <title>Carnet de jeu</title>
 <meta name="claude:search" content="Carnet de scores pour jeux de société et de cartes : on choisit un jeu, on entre les joueurs, puis on note les points de chaque manche au clavier ou à la voix. Totaux, classement, objectif de fin de partie et feuilles spéciales (Yams, 7 Wonders, Aventuriers du Rail, Wingspan). Ressemble à un bloc de score jaune ligné, comme une feuille de marque.">
 <meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet de jeu">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <script>
@@ -106,6 +111,15 @@ tfoot td.lead{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-weight:800;max-width:calc(100% - 32px);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 .foot{font-size:13px;color:var(--mut);padding:24px 0 8px}
+.first{background:var(--soft);padding:10px 16px;font-weight:800}
+.win .row{margin-top:10px}.win button{background:#fff;color:var(--red)}
+.stats{display:grid;gap:10px}
+.stat{background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.stat h4{margin:0 0 6px;font:600 20px Fredoka,sans-serif}
+.stat .kv{display:flex;flex-wrap:wrap;gap:6px}
+.admin{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.admin button,.admin select{min-height:34px;font-size:14px;padding:0 10px;width:auto}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
 .top .gear{margin-left:auto;width:44px;padding:0;display:grid;place-items:center}
 .top .gear svg{width:22px;height:22px}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
@@ -205,6 +219,11 @@ const GAMES=[
 {id:'love',n:'Love Letter',k:'r',w:'high',tb:{2:6,3:5,4:4,5:3,6:3},one:true,min:2,max:6,c:'#c2255c',d:"Un jeton d'affection par manche gagnée (et un pour l'Espionne). Objectif selon le nombre de joueurs : 6 jetons à 2, 5 à 3, 4 à 4, 3 à 5 ou 6. Dis « Chlo gagne »."},
 {id:'dutch',n:'Dutch',k:'r',w:'low',t:0,min:2,max:8,c:'#2b8a3e',d:"Chacun compte les cartes qui lui restent ; le moins de points gagne. Valeurs les plus courantes : As 1, 2 à 10, Valet 11, Dame 12, Roi 13, Roi rouge 0 (à adapter à vos règles)."},
 {id:'phase10',n:'Phase 10',k:'r',w:'low',t:0,min:2,max:6,c:'#e8590c',d:"Les cartes restées en main comptent : 1 à 9 = 5 points, 10 à 12 = 10, Passe = 15, Joker = 25. Le premier à finir la phase 10 gagne ; en cas d'égalité, le moins de points."},
+{id:'catan',n:'Catan',k:'r',w:'high',t:10,min:3,max:6,c:'#e67700',d:"Points de victoire : colonie 1, ville 2, plus longue route 2, plus grande armée 2, carte Point de victoire 1. Premier à 10 points (pendant son tour). Note les points gagnés ou perdus au fil de la partie."},
+{id:'kingdo',n:'Kingdomino',k:'r',w:'high',t:0,min:2,max:4,c:'#2f9e44',d:"Décompte final : chaque territoire rapporte son nombre de cases × son nombre de couronnes. Variantes : +10 « Harmonie » (royaume complet 5×5), +10 « Empire du milieu » (château au centre)."},
+{id:'sabot',n:'Saboteur',k:'r',w:'high',t:0,min:3,max:10,c:'#5c3d2e',d:"Une partie se joue en 3 manches. Chacun note les pépites d'or gagnées (cartes de 1 à 3 pépites) ; le plus de pépites après la 3e manche gagne."},
+{id:'timesup',n:"Time's Up",k:'r',w:'high',t:0,teams:['Équipe A','Équipe B'],min:2,max:4,c:'#9c36b5',d:"3 manches (description libre, un seul mot, mime). Chaque carte devinée = 1 point pour l'équipe. Le plus de points après la 3e manche gagne."},
+{id:'6qpj',n:'6 qui prend ! Junior',k:'r',w:'low',t:0,min:2,max:10,c:'#f76707',d:"Note les jetons ou les têtes de vache ramassés à chaque manche. Par défaut, le moins de points gagne : adapte l'objectif à votre règle."},
 {id:'libre',n:'Jeu libre',k:'r',w:'high',t:0,min:1,max:12,c:'#1b1a17',custom:true,d:"N'importe quel jeu : tu choisis le nom, qui gagne et l'objectif."}
 ];
 const GM=Object.fromEntries(GAMES.map(g=>[g.id,g]));
@@ -228,7 +247,11 @@ const CALC={
  azul:[...rng(1,6,x=>C('+'+x,x)),C('Ligne +2',2),C('Colonne +7',7),C('Couleur +10',10),C('Plancher −1',-1),C('Plancher −2',-2),C('Plancher −3',-3)],
  splendor:[...rng(1,5,x=>C('Carte '+x,x)),C('Noble +3',3)],
  dutch:[C('As',1),...rng(2,10),C('Valet',11),C('Dame',12),C('Roi',13),C('Roi rouge',0)],
- phase10:[C('1 à 9',5),C('10 à 12',10),C('Passe',15),C('Joker',25)]
+ phase10:[C('1 à 9',5),C('10 à 12',10),C('Passe',15),C('Joker',25)],
+ catan:[C('Colonie +1',1),C('Ville +2',2),C('Route +2',2),C('Armée +2',2),C('Carte PV +1',1),C('Perdu −2',-2)],
+ kingdo:[...rng(1,6,x=>C('+'+x,x)),C('+8',8),C('+10',10),C('+12',12),C('+15',15),C('+20',20),C('Harmonie +10',10),C('Centre +10',10)],
+ sabot:[C('1 pépite',1),C('2 pépites',2),C('3 pépites',3)],
+ timesup:[C('+1',1),C('+2',2),C('+3',3),C('+5',5),C('+10',10)]
 };
 
 /* ---------- État ---------- */
@@ -396,8 +419,9 @@ function commit(p){
  pushUndo(p);
  p.rounds.push(p.players.map((_,i)=>{const v=p.pending[i];return v===null||v===''||v===undefined?0:+v}));
  p.pending=p.players.map(()=>null);
+ const was=p.rounds.length>1&&ended(Object.assign({},p,{rounds:p.rounds.slice(0,-1)}),totals(Object.assign({},p,{rounds:p.rounds.slice(0,-1)})));
  touch(p);render();
- const tt=totals(p);if(ended(p,tt)){const w=p.players[order(p,tt)[0]];toast('Partie terminée : '+w+' gagne !')}
+ const tt=totals(p);if(ended(p,tt)){const w=p.players[order(p,tt)[0]];toast('Partie terminée : '+w+' gagne !');if(!was)confetti()}
  return true;
 }
 function newParty(gid,players,target,opts={}){
@@ -408,6 +432,47 @@ function newParty(gid,players,target,opts={}){
  touch(p);syncNames();open(p.id);
 }
 function open(id){view.p=id;undo=[];render();scrollTo(0,0)}
+function dropLast(p){
+ if(!p.rounds.length){toast('Aucune manche à supprimer');return}
+ pushUndo(p);p.rounds.pop();p.done=false;touch(p);render();toast('Dernière manche supprimée');
+}
+function whoStarts(p){p.first=p.players[Math.floor(Math.random()*p.players.length)];touch(p);render();toast(p.first+' commence !')}
+/* Confettis (désactivés si l'appareil demande moins d'animations) */
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const cv=document.createElement('canvas');cv.id='confetti';document.body.appendChild(cv);
+ const dpr=devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+ const x=cv.getContext('2d');x.scale(dpr,dpr);
+ const cols=['#e03131','#1c7ed6','#f59f00','#2f9e44','#ae3ec9','#ffffff'];
+ const bits=Array.from({length:140},()=>({x:Math.random()*W,y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,h:8+Math.random()*8,c:cols[Math.floor(Math.random()*cols.length)]}));
+ const t0=performance.now();
+ (function f(t){
+  x.clearRect(0,0,W,H);
+  for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.04;b.r+=b.vr;x.save();x.translate(b.x,b.y);x.rotate(b.r);x.fillStyle=b.c;x.fillRect(-b.w/2,-b.h/2,b.w,b.h*Math.abs(Math.cos(b.r*2)));x.restore()}
+  if(t-t0<3500)requestAnimationFrame(f);else cv.remove();
+ })(t0);
+}
+/* Image du classement final, partagée ou téléchargée */
+async function shareResult(p){
+ const g=GM[p.g],tt=totals(p),o=order(p,tt),W=1080,rowH=96,H=390+o.length*rowH;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const css=getComputedStyle(document.documentElement);
+ x.fillStyle='#ffd23f';try{x.fillStyle=getComputedStyle(document.body).backgroundColor}catch(e){}x.fillRect(0,0,W,H);
+ x.fillStyle='#fffdf6';x.beginPath();x.roundRect(40,40,W-80,H-80,36);x.fill();
+ x.fillStyle=g.c;x.fillRect(40,40,W-80,18);
+ x.fillStyle='#1b1a17';x.font='700 64px Fredoka, sans-serif';x.fillText(p.name,90,150);
+ x.font='600 34px Nunito, sans-serif';x.fillStyle='#5d5747';x.fillText((ended(p,tt)?'Résultat final':'Classement provisoire')+' · '+new Date(p.updatedAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),90,205);
+ const max=Math.max(1,...tt.map(Math.abs));
+ o.forEach((i,k)=>{const y=270+k*rowH;
+  x.fillStyle=k===0?'#d9302a':'#1b1a17';x.font='700 48px Fredoka, sans-serif';x.fillText((k===0?'🏆 ':(k+1)+'. ')+p.players[i],90,y+48);
+  x.textAlign='right';x.fillText(String(tt[i]),W-90,y+48);x.textAlign='left';
+  x.fillStyle=k===0?'#d9302a':'#1d4fc4';x.fillRect(90,y+64,Math.max(8,(W-180)*Math.abs(tt[i])/max),10)});
+ x.fillStyle='#5d5747';x.font='600 26px Nunito, sans-serif';x.fillText('Carnet de jeu',90,H-70);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ const file=new File([blob],'resultat-'+p.name.replace(/[^A-Za-z0-9À-ÿ]+/g,'-')+'.png',{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:p.name});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Image téléchargée');
+}
 function home(){view.p=null;render();scrollTo(0,0)}
 
 /* ---------- Rendu ---------- */
@@ -415,9 +480,9 @@ function render(){
  const p=view.p&&P(view.p);
  $('#back').hidden=!p;
  $('#ttl').textContent=p?p.name:'Carnet de jeu';
- const idees=!p&&view.tab==='idees',moi=!p&&view.tab==='moi';
- $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():homeHTML();
- if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else bindHome();
+ const idees=!p&&view.tab==='idees',moi=!p&&view.tab==='moi',hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
+ $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():hist?histHTML():stats?statsHTML():homeHTML();
+ if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else if(hist)bindHist();else if(!stats)bindHome();
  if(!p)bindTabs();
  hot();
 }
@@ -467,12 +532,13 @@ function partyHTML(p){
  const ex=g.k==='s'?(g.id==='yams'?'Alice brelan 18':g.id==='atr'?'Alice trajets 54 ratés 8':'Alice '+g.cats[0].n.split(' ')[0].toLowerCase()+' 12'):(g.one?p.players[0]+' gagne':p.players.slice(0,2).map((n,k)=>n+' '+(k?5:12)).join(', ')+', valider');
  return `<div class="sheet">
  <div class="sheet-h"><span class="badge" style="background:${g.c}">${esc(ini(p.name))}</span><h2>${esc(p.name)}</h2><div class="chips">${chips}</div></div>
- ${end?`<div class="win">${esc(p.players[o[0]])} gagne avec ${tt[o[0]]} points</div>`:''}
+ ${end?`<div class="win">🏆 ${esc(p.players[o[0]])} gagne avec ${tt[o[0]]} points<div class="row"><button id="revanche">Revanche</button><button id="share">Partager le résultat</button></div></div>`:''}
+ ${!end&&!p.rounds.length&&g.k==='r'?`<div class="first">${p.first?`🎲 ${esc(p.first)} commence. <button class="ghost" id="first" style="min-height:34px;margin-left:6px">Relancer</button>`:`<button class="ghost" id="first">🎲 Tirer au sort qui commence</button>`}</div>`:''}
  <details class="rule"><summary>Règle de score</summary><p>${esc(g.d)}</p></details>
  <div class="voice"><button class="mic" id="mic" hidden aria-label="Dicter les scores">${MIC}</button><form id="vf"><input id="vt" autocomplete="off" enterkeyhint="send" placeholder="Ex. : ${esc(ex)}" aria-label="Phrase de score"><button>OK</button></form><div class="heard" id="heard">${micHint()}</div></div>
  ${entryHTML(p)}
  <div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
- <div class="bar">${g.k==='r'?`<button id="commit" class="grow">Valider la manche ${p.rounds.length+1}</button>`:''}<button class="ghost" id="undo">Annuler</button><button class="ghost" id="again">Rejouer</button>${g.k==='r'&&!end?`<button class="ghost" id="stop">Terminer</button>`:''}</div>
+ <div class="bar">${g.k==='r'?`<button id="commit" class="grow">Valider la manche ${p.rounds.length+1}</button>`:''}<button class="ghost" id="undo">Annuler</button>${g.k==='r'&&p.rounds.length?`<button class="ghost" id="droplast">Supprimer la manche ${p.rounds.length}</button>`:''}<button class="ghost" id="again">Revanche</button>${end?'':`<button class="ghost" id="share2">Partager</button>`}${g.k==='r'&&!end?`<button class="ghost" id="stop">Terminer</button>`:''}</div>
  <h3 class="sec" style="padding:0 16px">Classement</h3>
  <div class="rank">${o.map(i=>`<div><span class="n">${esc(p.players[i])}</span><i style="width:${Math.max(2,Math.abs(tt[i])/max*70)}%"></i>${tt[i]}</div>`).join('')}</div>
  <h3 class="sec" style="padding:0 16px">Notes</h3>
@@ -490,8 +556,13 @@ function bindParty(p){
  document.querySelectorAll('[data-sel]').forEach(el=>el.onclick=()=>{if(g.k!=='s')return;p.sel=+el.dataset.sel;saveLocal();render()});
  const c=$('#commit');if(c)c.onclick=()=>commit(p);
  $('#undo').onclick=doUndo;
- $('#again').onclick=()=>newParty(p.g,p.players.slice(),p.target,{name:p.name,w:p.w});
- const st=$('#stop');if(st)st.onclick=()=>{pushUndo(p);p.done=true;touch(p);render()};
+ const again=()=>newParty(p.g,p.players.slice(),p.target,{name:p.name,w:p.w});
+ $('#again').onclick=again;
+ const rv=$('#revanche');if(rv)rv.onclick=again;
+ [$('#share'),$('#share2')].forEach(b=>{if(b)b.onclick=()=>shareResult(p)});
+ const dl=$('#droplast');if(dl)dl.onclick=()=>dropLast(p);
+ const fs=$('#first');if(fs)fs.onclick=()=>whoStarts(p);
+ const st=$('#stop');if(st)st.onclick=()=>{pushUndo(p);p.done=true;touch(p);render();confetti()};
  let nt;document.querySelectorAll('[data-note]').forEach(el=>el.oninput=()=>{(p.notes||(p.notes={}))[el.dataset.note]=el.value;clearTimeout(nt);nt=setTimeout(()=>touch(p),400)});
  $('#vf').onsubmit=e=>{e.preventDefault();const v=$('#vt').value;$('#vt').value='';applyVoice(v)};
  setupMic();
@@ -595,7 +666,30 @@ async function api(body){
 }
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
- return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${view.tab!=='idees'&&view.tab!=='moi'}">Parties</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
+ return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['idees','moi','hist','stats'].includes(view.tab)}">Parties</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
+}
+/* ---------- Historique et statistiques ---------- */
+function finished(){
+ return S.parties.filter(p=>!p.deleted).map(p=>{const tt=totals(p);return {p,tt,o:order(p,tt),end:ended(p,tt)}}).filter(x=>x.end&&(x.p.rounds.length||GM[x.p.g].k==='s'))
+  .sort((a,b)=>b.p.updatedAt-a.p.updatedAt);
+}
+const winners=x=>x.o.filter(i=>x.tt[i]===x.tt[x.o[0]]).map(i=>x.p.players[i]);
+function histHTML(){
+ const f=finished();
+ const list=f.map(x=>{const g=GM[x.p.g];return `<div class="party"><span class="badge" style="background:${g.c}">${esc(ini(x.p.name))}</span><div class="who"><b>${esc(x.p.name)}</b><div>🏆 ${winners(x).map(esc).join(' et ')} · ${x.tt[x.o[0]]} pts</div><div>${x.o.map(i=>esc(x.p.players[i])+' '+x.tt[i]).join(' · ')}</div><div>${esc(fmtDay(x.p.updatedAt))}</div></div><div class="act"><button data-open="${esc(x.p.id)}">Voir</button></div></div>`}).join('');
+ return tabsHTML()+`<div class="hero"><div><h2>Historique</h2><p>Les parties terminées, de la plus récente à la plus ancienne.</p></div></div>${list?`<div class="parties">${list}</div>`:`<div class="empty">Aucune partie terminée pour l'instant.</div>`}`;
+}
+function bindHist(){document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open))}
+function statsHTML(){
+ const f=finished(),pl={};
+ for(const x of f){
+  const w=new Set(winners(x)),teams=GM[x.p.g].teams;if(teams)continue;
+  x.p.players.forEach((n,i)=>{const s=pl[n]||(pl[n]={n,parties:0,wins:0,games:{},best:null});s.parties++;if(w.has(n))s.wins++;s.games[x.p.name]=(s.games[x.p.name]||0)+1;
+   if(x.p.w!=='low'&&(s.best==null||x.tt[i]>s.best.v))s.best={v:x.tt[i],g:x.p.name}});
+ }
+ const arr=Object.values(pl).sort((a,b)=>b.wins-a.wins||b.parties-a.parties);
+ const cards=arr.map(s=>{const fav=Object.entries(s.games).sort((a,b)=>b[1]-a[1])[0];return `<div class="stat"><h4>${esc(s.n)}</h4><div class="kv"><span class="chip">🏆 ${s.wins} victoire${s.wins>1?'s':''}</span><span class="chip">${s.parties} partie${s.parties>1?'s':''}</span><span class="chip">${Math.round(100*s.wins/s.parties)} % de victoires</span>${fav?`<span class="chip">Jeu préféré : ${esc(fav[0])}</span>`:''}${s.best?`<span class="chip">Meilleur score : ${s.best.v} (${esc(s.best.g)})</span>`:''}</div></div>`}).join('');
+ return tabsHTML()+`<div class="hero"><div><h2>Stats</h2><p>Calculées sur les parties terminées (hors jeux en équipes). Le meilleur score ne compte que les jeux où le plus de points gagne.</p></div></div>${cards?`<div class="stats">${cards}</div>`:`<div class="empty">Termine une partie pour voir les statistiques.</div>`}`;
 }
 /* ---------- Qui es-tu ? (prénom gardé sur le téléphone, affiché sous les idées) ---------- */
 function moiHTML(){
@@ -603,9 +697,13 @@ function moiHTML(){
  return tabsHTML()+`<div class="hero"><div><h2>Qui es-tu ?</h2><p>Ton prénom s'affiche sous les idées que tu proposes dans la boîte à idées. Les votes restent anonymes. Il est gardé sur ce téléphone.</p></div></div>
  <form class="idea-form" id="moiForm"><label for="moiNom" style="font-weight:800;font-size:14px">Ton prénom</label>
  <div class="row"><input id="moiNom" maxlength="40" autocomplete="given-name" placeholder="Ex. : Chlo" value="${esc(n)}"><button id="moiGo">Enregistrer</button></div>
- <p class="hint" style="margin:0">${n?`Tes idées sont signées « ${esc(n)} ».`:'Sans prénom, tes idées sont signées « anonyme ».'}</p></form>`;
+ <p class="hint" style="margin:0">${n?`Tes idées sont signées « ${esc(n)} ».`:'Sans prénom, tes idées sont signées « anonyme ».'}</p></form>
+ <form class="idea-form" id="adminForm" style="margin-top:14px"><label for="adminCode" style="font-weight:800;font-size:14px">Code administrateur (facultatif)</label>
+ <div class="row"><input id="adminCode" type="password" maxlength="60" autocomplete="off" placeholder="Pour répondre aux idées et les supprimer" value="${esc(lsGet('carnet-de-jeu-admin'))}"><button>Enregistrer</button></div>
+ <p class="hint" style="margin:0">${lsGet('carnet-de-jeu-admin')?'Mode administrateur activé sur ce téléphone.':'Seul le propriétaire du carnet a ce code.'}</p></form>`;
 }
 function bindMoi(){
+ $('#adminForm').onsubmit=e=>{e.preventDefault();const c=$('#adminCode').value.trim();lsSet('carnet-de-jeu-admin',c);toast(c?'Mode administrateur activé':'Mode administrateur désactivé');render()};
  $('#moiForm').onsubmit=e=>{e.preventDefault();const n=$('#moiNom').value.trim().slice(0,40);lsSet('carnet-de-jeu-prenom',n);toast(n?'Enchanté, '+n+' !':'Prénom effacé');render()};
 }
 function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;render();if(view.tab==='idees')loadIdeas()})}
@@ -615,6 +713,12 @@ async function loadIdeas(){
  try{const j=await api();ideas=j.ideas||[];ivotes=j.votes||[];iState='ok'}
  catch(e){iState='error';iErr=e&&e.message==='config'?'config':(navigator.onLine===false?'offline':'error')}
  if(view.tab==='idees'&&!view.p)render();
+}
+const ADMIN=()=>!!lsGet('carnet-de-jeu-admin');
+async function adminSave(x,patch){
+ const old={...x};Object.assign(x,patch);render();
+ try{await api({action:'repondre',code:lsGet('carnet-de-jeu-admin'),id:x.id,statut:x.statut,reponse:x.reponse||''});toast('Enregistré')}
+ catch(e){Object.assign(x,old);render();toast(e&&e.message==='code'?'Code administrateur incorrect':'Non enregistré, réessaie')}
 }
 const nVotes=(id,k)=>ivotes.filter(v=>v.idee_id===id&&v.vote===k).length;
 const myVote=id=>(ivotes.find(v=>v.idee_id===id&&v.appareil===DEV)||{}).vote;
@@ -631,7 +735,8 @@ function ideasHTML(){
   <div class="votes" role="group" aria-label="Ton vote">${Object.entries(VOTES).map(([k,[e,l]])=>`<button type="button" class="vote" data-vote="${k}" aria-pressed="${myVote(x.id)===k}" aria-label="${l}" title="${l}">${e}<b>${nVotes(x.id,k)}</b></button>`).join('')}</div>
   <div class="idea-body"><div class="idea-text">${esc(x.texte)}</div>
   ${x.reponse?`<div class="idea-reply"><b>Réponse :</b> ${esc(x.reponse)}</div>`:''}
-  <div class="idea-foot"><span class="status ${st}">${STATUTS[st]}</span><span>par ${esc(x.par||'anonyme')} · le ${esc(fmtDay(x.le))}</span></div></div></article>`}).join(''):`<div class="empty">Aucune idée ici pour l'instant. Propose la première !</div>`;
+  <div class="idea-foot"><span class="status ${st}">${STATUTS[st]}</span><span>par ${esc(x.par||'anonyme')} · le ${esc(fmtDay(x.le))}</span></div>
+  ${ADMIN()?`<div class="admin"><select data-astat aria-label="Statut">${Object.entries(STATUTS).map(([k,l])=>`<option value="${k}"${k===st?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="ghost" data-areply>${x.reponse?'Modifier la réponse':'Répondre'}</button><button type="button" class="ghost" data-adel>Supprimer</button></div>`:''}</div></article>`}).join(''):`<div class="empty">Aucune idée ici pour l'instant. Propose la première !</div>`;
  return tabsHTML()+`<div class="hero"><div><h2>Boîte à idées</h2><p>Une idée pour améliorer le carnet, un jeu à ajouter ? Écris-la ici. Vote 👍 pour, 👎 contre ou 🤷 je ne sais pas : les idées les plus soutenues remontent en haut.</p></div></div>
  <form class="idea-form" id="ideaForm"><label for="ideaText" style="font-weight:800;font-size:14px">Ton idée</label>
  <textarea id="ideaText" rows="3" maxlength="1000" placeholder="Ex. : ajouter le jeu Azul">${esc(lsGet('carnet-de-jeu-brouillon'))}</textarea>
@@ -662,6 +767,15 @@ function bindIdeas(){
   render();
   try{await api({action:'vote',idee_id:id,appareil:DEV,vote:prev===k?'':k})}
   catch(e){ivotes=old;render();toast('Vote non enregistré, réessaie')}
+ });
+ const ideaOf=b=>ideas.find(x=>x.id===b.closest('.idea').dataset.id);
+ document.querySelectorAll('[data-astat]').forEach(el=>el.onchange=()=>adminSave(ideaOf(el),{statut:el.value}));
+ document.querySelectorAll('[data-areply]').forEach(b=>b.onclick=()=>{const x=ideaOf(b);const r=prompt('Réponse à l’idée (vide pour l’effacer) :',x.reponse||'');if(r!==null)adminSave(x,{reponse:r.trim().slice(0,1000)})});
+ document.querySelectorAll('[data-adel]').forEach(b=>b.onclick=async()=>{
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';b.classList.add('red');return}
+  const x=ideaOf(b),old=ideas.slice();ideas=ideas.filter(y=>y!==x);render();
+  try{await api({action:'supprimer',code:lsGet('carnet-de-jeu-admin'),id:x.id});toast('Idée supprimée')}
+  catch(e){ideas=old;render();toast(e&&e.message==='code'?'Code administrateur incorrect':'Suppression impossible, réessaie')}
  });
 }
 
@@ -749,6 +863,7 @@ function start(data){
  render();
  window.claude?.hot?.snapshot?.(()=>({S,view}));
 }
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

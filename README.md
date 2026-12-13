@@ -5,7 +5,8 @@ Carnet de scores pour jeux de société, pensé pour le téléphone. Un seul fic
 ## Jeux inclus
 Odin, Sea Salt & Paper, Uno, Codenames, Carnaval, Skyjo, 6 qui prend !, Flip 7, Yams, 7 Wonders,
 Les Aventuriers du Rail, Wingspan, Belote, Tarot, Rami, Papayoo, Mölkky, Scrabble, Dixit, Carcassonne,
-Azul, Splendor, Love Letter, Dutch, Phase 10, et un « Jeu libre ».
+Azul, Splendor, Love Letter, Dutch, Phase 10, Catan, Kingdomino, Saboteur, Time's Up, 6 qui prend ! Junior,
+et un « Jeu libre ».
 
 ## Remplir à la voix
 Appuie sur le micro (ou tape la phrase) :
@@ -33,9 +34,20 @@ Pour les feuilles de décompte (Yams…), écris la catégorie et les points («
 À côté du champ de chaque joueur : on touche les cartes ou les bonus, le total s'ajoute tout seul, puis « Mettre ».
 Valeurs propres à chaque jeu (Uno, Skyjo, Flip 7 avec x2, Azul, Dutch, Phase 10…), boutons +1 / +5 / +10 pour les autres.
 
+## Pendant et après la partie
+- 🎲 Tirage au sort de qui commence (avant la première manche).
+- « Supprimer la manche N » retire la dernière manche saisie.
+- Confettis à la victoire, bouton « Revanche » (même jeu, mêmes joueurs) et « Partager le résultat » (image du classement).
+- Onglets « Historique » (parties terminées) et « Stats » (victoires, jeu préféré, meilleur score par joueur).
+
+## Installer sur le téléphone
+Depuis GitHub Pages : Safari › Partager › « Sur l'écran d'accueil » (ou Chrome › « Installer l'application »).
+L'appli s'ouvre alors en plein écran et marche hors connexion (sauf la boîte à idées).
+
 ## Boîte à idées
 Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
 Les idées sont gardées gratuitement dans un Google Sheets.
+Administration : avec le code CODE_ADMIN du script, saisi dans l'onglet « Qui es-tu ? », on peut changer le statut d'une idée, y répondre ou la supprimer depuis l'appli.
 Installation : suivre les étapes en tête de `apps-script/boite-a-idees.gs`, puis coller l'URL de l'application Web
 dans `const IDEES_URL=''` en haut du script de `index.html`.
 
