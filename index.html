@@ -9,10 +9,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <script>
-{const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f']];let a={};try{a=JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){}const c=COULEURS.find(x=>x[0]===a.couleur)||COULEURS[0],r=document.documentElement;r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');if(a.theme==='light'||a.theme==='dark')r.dataset.theme=a.theme;}
+{const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f'],['noel','Noël','#d7eedb','#0d2419']];let a={};try{a=JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){}const c=COULEURS.find(x=>x[0]===a.couleur)||COULEURS[0],r=document.documentElement;r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');if(c[0]==='noel')r.dataset.saison='noel';if(a.theme==='light'||a.theme==='dark')r.dataset.theme=a.theme;}
 </script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#17150f);--paper:light-dark(#fffdf6,#24211a);--ink:light-dark(#1b1a17,#f6f0dd);--mut:light-dark(#5d5747,#b8ae94);--line:light-dark(#c3d4f0,#3b372b);--red:light-dark(#d9302a,#ff6b57);--blue:light-dark(#1d4fc4,#93b2ff);--soft:light-dark(#fff3c4,#2f2b20)}
+:root[data-saison=noel]{--paper:light-dark(#fffaf0,#16382a);--ink:light-dark(#8f1019,#f7efe0);--mut:light-dark(#4f5a4f,#b9c8b8);--line:light-dark(#e9c9a8,#2c5a44);--red:light-dark(#c1121f,#ff7a7a);--blue:light-dark(#1b6b3a,#7fd39b);--soft:light-dark(#fbe3dc,#21483a)}
+:root[data-saison=noel] claude-header,:root[data-saison=noel] .top{box-shadow:inset 0 -5px 0 light-dark(#1b6b3a,#c1121f)}
+:root[data-saison=noel] #ttl::after{content:' 🎄'}
+:root[data-saison=noel] .credit::before{content:'Joyeux Noël ✨ · '}
+:root[data-saison=noel] body::before{content:'';position:fixed;inset:-100vh 0 0;pointer-events:none;z-index:1;opacity:.55;background-image:radial-gradient(3px 3px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 90px 120px,#fff 50%,transparent 51%),radial-gradient(4px 4px at 160px 60px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 220px 170px,#fff 50%,transparent 51%),radial-gradient(3px 3px at 60px 200px,#fff 50%,transparent 51%);background-size:260px 230px;animation:neige 18s linear infinite;filter:drop-shadow(0 0 1px rgba(0,0,0,.25))}
+@keyframes neige{to{transform:translateY(100vh)}}
+@media (prefers-reduced-motion:reduce){:root[data-saison=noel] body::before{animation:none;inset:0}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -702,12 +709,13 @@ $('#back').onclick=home;
 let tt0;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(tt0);tt0=setTimeout(()=>el.classList.remove('show'),2600)}
 
 /* ---------- Réglages : couleur et thème ---------- */
-const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f']];
+const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f'],['noel','Noël','#d7eedb','#0d2419']];
 const MODES=[['auto','Auto (comme le téléphone)'],['light','Clair'],['dark','Sombre']];
 let look=(()=>{try{return JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){return {}}})();
 function applyLook(){
  const c=COULEURS.find(x=>x[0]===look.couleur)||COULEURS[0],r=document.documentElement;
  r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');
+ if(c[0]==='noel')r.dataset.saison='noel';else delete r.dataset.saison;
  if(look.theme==='light'||look.theme==='dark')r.dataset.theme=look.theme;else delete r.dataset.theme;
  const dark=look.theme==='dark'||(look.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?c[3]:c[2];
@@ -716,7 +724,7 @@ function saveLook(){try{localStorage.setItem('carnet-de-jeu-apparence',JSON.stri
 function drawSettings(){
  const box=$('#setup-box'),c=look.couleur||'jaune',t=look.theme||'auto';
  box.innerHTML=`<h3 id="s-ttl">Réglages</h3>
- <label>Couleur principale</label><div class="swatches">${COULEURS.map(([id,n,l])=>`<button class="swatch" data-col="${id}" style="--sw:${l}" aria-label="${n}" title="${n}" aria-pressed="${id===c}"></button>`).join('')}</div>
+ <label>Couleur principale</label><div class="swatches">${COULEURS.map(([id,n,l])=>`<button class="swatch" data-col="${id}" style="--sw:${id==='noel'?'linear-gradient(135deg,#c1121f 50%,#1b6b3a 50%)':l}" aria-label="${n}" title="${n}" aria-pressed="${id===c}"></button>`).join('')}</div>
  <label>Thème</label><div class="modes">${MODES.map(([id,n])=>`<button data-mode="${id}" aria-pressed="${id===t}">${n}</button>`).join('')}</div>
  <p class="hint">La couleur et le thème sont gardés sur ce téléphone.</p>
  <div class="row" style="margin-top:18px"><button id="sclose" style="flex:1">Fermer</button></div>`;
