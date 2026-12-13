@@ -450,7 +450,7 @@ function newParty(gid,players,target,opts={}){
  const g=GM[gid];
  const p={id:uid(),g:gid,name:opts.name||g.n,players,target:target||0,w:opts.w||g.w,exact:!!g.exact,rounds:[],pending:players.map(()=>null),sheet:{},sel:0,done:false,created:Date.now(),updatedAt:Date.now()};
  S.parties.unshift(p);
- S.names=[...new Set([...players.filter(n=>!(g.teams||[]).includes(n)),...S.names])].slice(0,24);
+ {const t=Date.now(),l=players.filter(n=>!(g.teams||[]).includes(n));l.forEach((n,i)=>addName(n,t+l.length-i))}namesFromLog();
  touch(p);syncNames();open(p.id);
 }
 function open(id){view.p=id;undo=[];render();scrollTo(0,0)}
@@ -721,10 +721,10 @@ function joueursHTML(){
 function bindJoueurs(){
  $('#addPl').onsubmit=e=>{e.preventDefault();const n=$('#newPl').value.trim().slice(0,40);if(!n)return;
   if(S.names.some(x=>x.toLowerCase()===n.toLowerCase())){toast(n+' est déjà dans la liste');return}
-  S.names.unshift(n);S.names=S.names.slice(0,60);saveLocal();syncNames();render();toast(n+' ajouté');setTimeout(()=>{const f=$('#newPl');if(f)f.focus()},30)};
+  addName(n);namesFromLog();saveLocal();syncNames();render();toast(n+' ajouté');setTimeout(()=>{const f=$('#newPl');if(f)f.focus()},30)};
  document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';b.classList.add('red');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Supprimer';b.classList.remove('red')}},3000);return}
-  const n=S.names[+b.dataset.pdel];S.names.splice(+b.dataset.pdel,1);saveLocal();syncNames();render();toast(n+' retiré de la liste')});
+  const n=S.names[+b.dataset.pdel];delName(n);namesFromLog();saveLocal();syncNames();render();toast(n+' retiré de la liste')});
 }
 /* ---------- Suivi en direct : le maître du jeu partage un lien, les joueurs suivent les scores ---------- */
 const liveData=p=>({name:p.name,g:p.g,players:p.players,rounds:p.rounds,sheet:p.sheet,target:p.target,w:p.w,exact:p.exact,done:p.done,first:p.first||'',updatedAt:p.updatedAt});
@@ -789,11 +789,17 @@ function startFollow(){
 }
 addEventListener('hashchange',()=>{if(followId())startFollow()});
 
-/* ---------- Synchronisation entre appareils (Safari, appli installée, autre téléphone) ---------- */
-const SYNC_KEY='carnet-de-jeu-synchro';
+/* ---------- Synchronisation automatique : un seul carnet commun à tous les appareils ---------- */
+const CARNET_COMMUN='carnetdejeucommun2026';
 let cloudT=null,cloudBusy=false,cloudAgain=false,lastSync=0,syncErr='';
-const syncCode=()=>lsGet(SYNC_KEY);
-function cloudLater(){if(!syncCode())return;clearTimeout(cloudT);cloudT=setTimeout(()=>cloudSync(true),2500)}
+const syncCode=()=>CARNET_COMMUN;
+function cloudLater(){clearTimeout(cloudT);cloudT=setTimeout(()=>cloudSync(true),2500)}
+/* Joueurs : chaque nom garde sa date d'ajout (a) et de suppression (d) ; la plus récente gagne sur tous les appareils */
+function nlog(){if(!S.nameLog||typeof S.nameLog!=='object'){S.nameLog={};const b=S.namesAt||1;(S.names||[]).forEach((n,i)=>{S.nameLog[n.toLowerCase()]={n,a:b-i,d:0}})}return S.nameLog}
+function namesFromLog(){S.names=Object.values(nlog()).filter(x=>x.a>x.d).sort((x,y)=>y.a-x.a).map(x=>x.n).slice(0,60)}
+function addName(n,t=Date.now()){const k=n.toLowerCase(),L=nlog(),e=L[k];if(e){e.n=n;e.a=Math.max(e.a,t,e.d+1)}else L[k]={n,a:t,d:0}}
+function delName(n){const e=nlog()[String(n).toLowerCase()];if(e)e.d=Math.max(Date.now(),e.a+1)}
+function partyNames(){const L=nlog();for(const p of S.parties){if(p.deleted)continue;const g=GM[p.g]||{};for(const n of p.players||[]){if((g.teams||[]).includes(n))continue;const k=n.toLowerCase();if(!L[k])L[k]={n,a:p.created||1,d:0}}}}
 function mergeState(r){
  let changed=false,localNewer=false;
  const rp=Array.isArray(r&&r.parties)?r.parties:[],rm=new Map(rp.map(p=>[p.id,p])),lm=new Map(S.parties.map(p=>[p.id,p]));
@@ -803,12 +809,17 @@ function mergeState(r){
   else if((l.updatedAt||0)>(p.updatedAt||0))localNewer=true}
  for(const l of S.parties)if(!rm.has(l.id))localNewer=true;
  if(changed)S.parties.sort((a,b)=>(b.created||0)-(a.created||0));
- if((r.namesAt||0)>(S.namesAt||0)){S.names=Array.isArray(r.names)?r.names:[];S.namesAt=r.namesAt;changed=true}
- else if((S.namesAt||0)>(r.namesAt||0))localNewer=true;
+ const L=nlog();let R=r&&r.nameLog;
+ if(!R||typeof R!=='object'){R={};const b=r&&r.namesAt||1;(Array.isArray(r&&r.names)?r.names:[]).forEach((n,i)=>{R[String(n).toLowerCase()]={n:String(n),a:b-i,d:0}})}
+ for(const k in R){const x=R[k],e=L[k];if(!x||typeof x.n!=='string')continue;
+  if(!e)L[k]={n:x.n.slice(0,40),a:+x.a||0,d:+x.d||0};else{if((+x.a||0)>e.a){e.a=+x.a;e.n=x.n.slice(0,40)}if((+x.d||0)>e.d)e.d=+x.d}}
+ for(const k in L){const x=R[k];if(!x||L[k].a>(+x.a||0)||L[k].d>(+x.d||0))localNewer=true}
+ partyNames();
+ const before=S.names.join('\n');namesFromLog();if(S.names.join('\n')!==before)changed=true;
  return {changed,localNewer};
 }
 async function cloudSync(push){
- const code=syncCode();if(!code||!IDEES_URL)return;
+ const code=syncCode();if(!IDEES_URL)return;
  if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
  try{
   const j=await api({action:'carnet',code});
@@ -816,33 +827,20 @@ async function cloudSync(push){
   if(j.carnet){m=mergeState(JSON.parse(j.carnet))}
   if(m.changed){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
    const a=document.activeElement;if(!follow&&!(a&&a.closest&&a.closest('#app')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}
-  if(m.localNewer||push)await api({action:'carnet',code,data:JSON.stringify({parties:S.parties,names:S.names,namesAt:S.namesAt||0})});
+  if(m.localNewer||push)await api({action:'carnet',code,data:JSON.stringify({parties:S.parties,names:S.names,namesAt:S.namesAt||0,nameLog:nlog()})});
   lastSync=Date.now();syncErr='';
  }catch(e){syncErr=e&&e.message==='action'?'script':'reseau'}
  finally{cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudSync(true)}}
 }
-function newSyncCode(){let c='';while(c.length<24)c+=Math.random().toString(36).slice(2);return c.slice(0,24)}
-const syncLink=()=>location.origin+location.pathname+'#synchro='+syncCode();
-(function(){const m=location.hash.match(/^#synchro=([a-z0-9]{16,40})$/);if(m){lsSet(SYNC_KEY,m[1]);history.replaceState(null,'',location.pathname);setTimeout(()=>{toast('Appareil relié : récupération du carnet…');cloudSync(true)},300)}})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSync(false)});
-setInterval(()=>{if(document.visibilityState==='visible')cloudSync(false)},60000);
+window.addEventListener('online',()=>cloudSync(false));
+setInterval(()=>{if(document.visibilityState==='visible')cloudSync(false)},30000);
 function syncHTML(){
- if(!READY())return `<h3 style="margin-top:20px">Synchronisation ${SOON}</h3><p class="hint">Retrouver les mêmes parties et joueurs dans Safari, dans l'appli installée et sur un autre téléphone : arrive bientôt.</p>`;
- const c=syncCode();
- if(!c)return `<h3 style="margin-top:20px">Synchronisation</h3><p class="hint">Retrouve les mêmes parties et joueurs dans Safari, dans l'appli installée et sur tes autres appareils.</p>
- <div class="row"><button id="syOn" style="flex:1">Activer sur cet appareil</button></div>
- <label for="syCode">J'ai déjà un code (venant d'un autre appareil)</label><div class="row"><input id="syCode" autocomplete="off" placeholder="Colle le code ou le lien"><button class="ghost" id="syJoin">Relier</button></div>`;
- return `<h3 style="margin-top:20px">Synchronisation ✓</h3><p class="hint">${syncErr==='script'?'Le script Google doit être mis à jour.':syncErr?'Pas de connexion : la synchro reprendra toute seule.':lastSync?'Dernière synchro à '+new Date(lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.':'Synchro en cours…'} Ouvre ce lien sur l'autre appareil (ou dans l'appli installée) pour le relier.</p>
- <label for="syShow">Code de synchronisation</label><input id="syShow" readonly value="${esc(c)}">
- <div class="row"><button id="syLink" style="flex:1">Copier le lien pour un autre appareil</button></div>
- <div class="row"><button class="ghost" id="syNow">Synchroniser maintenant</button><button class="ghost" id="syOff">Arrêter ici</button></div>`;
+ return `<h3 style="margin-top:20px">Synchronisation automatique</h3><p class="hint">Tous les appareils qui ouvrent le carnet partagent les mêmes parties et joueurs, sans rien régler. ${syncErr==='script'?'Le script Google doit être mis à jour.':syncErr?'Pas de connexion : la synchro reprendra toute seule.':lastSync?'Dernière synchro à '+new Date(lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.':'Synchro en cours…'}</p>
+ <div class="row"><button class="ghost" id="syNow" style="flex:1">Synchroniser maintenant</button></div>`;
 }
 function bindSync(){
- const on=$('#syOn');if(on)on.onclick=async()=>{lsSet(SYNC_KEY,newSyncCode());await cloudSync(true);drawSettings();toast('Synchronisation activée')};
- const jn=$('#syJoin');if(jn)jn.onclick=async()=>{const v=$('#syCode').value.trim(),m=v.match(/([a-z0-9]{16,40})\s*$/);if(!m){toast('Code non reconnu');return}lsSet(SYNC_KEY,m[1]);await cloudSync(true);drawSettings();render();toast('Appareil relié')};
- const lk=$('#syLink');if(lk)lk.onclick=async()=>{const u=syncLink();try{if(navigator.share){await navigator.share({title:'Carnet de jeu',text:'Ouvre ce lien pour relier ton carnet de jeu :',url:u});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(u);toast('Lien copié')}catch(e){$('#syShow').select()}};
  const nw=$('#syNow');if(nw)nw.onclick=async()=>{await cloudSync(true);drawSettings();toast(syncErr?'Synchro impossible pour l’instant':'Synchronisé')};
- const of=$('#syOff');if(of)of.onclick=()=>{if(!of.dataset.sure){of.dataset.sure=1;of.textContent='Confirmer ?';of.classList.add('red');return}lsSet(SYNC_KEY,'');drawSettings();toast('Synchronisation arrêtée sur cet appareil')};
 }
 
 /* ---------- Historique et statistiques ---------- */
@@ -1066,7 +1064,7 @@ function start(data){
  if(data&&data.S&&Array.isArray(data.S.parties))S=data.S;else if(l)S=l;
  if(data&&data.view)view=data.view;
  view.tab=view.tab||'jeux';
- S.names=S.names||[];
+ S.names=S.names||[];nlog();partyNames();namesFromLog();
  for(const p of S.parties){p.pending=p.pending||p.players.map(()=>null);p.sheet=p.sheet||{};p.rounds=p.rounds||[];p.notes=p.notes||{}}
  if(view.p&&!P(view.p))view.p=null;
  if(followId())startFollow();else render();
