@@ -708,7 +708,7 @@ const TABS=[
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
  const cur=TABS.some(t=>t[0]===view.tab)?view.tab:'jeux';
- return `<div class="tabs" role="tablist">${TABS.map(([id,l,ic])=>`<button role="tab" class="tab" data-tab="${id}" aria-selected="${cur===id}" aria-label="${l}" title="${l}">${ic}<span>${l}</span>${id==='idees'&&open?`<span class="count">${open}</span>`:''}</button>`).join('')}</div>`;
+ return `<div class="tabs" role="tablist">${TABS.map(([id,l,ic])=>`<button role="tab" class="tab" data-tab="${id}" aria-selected="${cur===id}" aria-label="${l}" title="${l}">${ic}<span>${id==='idees'?'Idées':l}</span>${id==='idees'&&open?`<span class="count">${open}</span>`:''}</button>`).join('')}</div>`;
 }
 /* ---------- Joueurs : la liste des joueurs proposés à chaque nouvelle partie ---------- */
 function joueursHTML(){
