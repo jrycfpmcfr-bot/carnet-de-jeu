@@ -408,9 +408,9 @@ function render(){
  const p=view.p&&P(view.p);
  $('#back').hidden=!p;
  $('#ttl').textContent=p?p.name:'Carnet de jeu';
- const idees=!p&&view.tab==='idees';
- $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():homeHTML();
- if(p)bindParty(p);else if(idees)bindIdeas();else bindHome();
+ const idees=!p&&view.tab==='idees',moi=!p&&view.tab==='moi';
+ $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():homeHTML();
+ if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else bindHome();
  if(!p)bindTabs();
  hot();
 }
@@ -588,7 +588,18 @@ async function api(body){
 }
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
- return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${view.tab!=='idees'}">Parties</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button></div>`;
+ return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${view.tab!=='idees'&&view.tab!=='moi'}">Parties</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
+}
+/* ---------- Qui es-tu ? (prénom gardé sur le téléphone, affiché sous les idées) ---------- */
+function moiHTML(){
+ const n=lsGet('carnet-de-jeu-prenom');
+ return tabsHTML()+`<div class="hero"><div><h2>Qui es-tu ?</h2><p>Ton prénom s'affiche sous les idées que tu proposes dans la boîte à idées. Les votes restent anonymes. Il est gardé sur ce téléphone.</p></div></div>
+ <form class="idea-form" id="moiForm"><label for="moiNom" style="font-weight:800;font-size:14px">Ton prénom</label>
+ <div class="row"><input id="moiNom" maxlength="40" autocomplete="given-name" placeholder="Ex. : Chlo" value="${esc(n)}"><button id="moiGo">Enregistrer</button></div>
+ <p class="hint" style="margin:0">${n?`Tes idées sont signées « ${esc(n)} ».`:'Sans prénom, tes idées sont signées « anonyme ».'}</p></form>`;
+}
+function bindMoi(){
+ $('#moiForm').onsubmit=e=>{e.preventDefault();const n=$('#moiNom').value.trim().slice(0,40);lsSet('carnet-de-jeu-prenom',n);toast(n?'Enchanté, '+n+' !':'Prénom effacé');render()};
 }
 function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;render();if(view.tab==='idees')loadIdeas()})}
 async function loadIdeas(){
@@ -617,7 +628,7 @@ function ideasHTML(){
  return tabsHTML()+`<div class="hero"><div><h2>Boîte à idées</h2><p>Une idée pour améliorer le carnet, un jeu à ajouter ? Écris-la ici. Vote 👍 pour, 👎 contre ou 🤷 je ne sais pas : les idées les plus soutenues remontent en haut.</p></div></div>
  <form class="idea-form" id="ideaForm"><label for="ideaText" style="font-weight:800;font-size:14px">Ton idée</label>
  <textarea id="ideaText" rows="3" maxlength="1000" placeholder="Ex. : ajouter le jeu Azul">${esc(lsGet('carnet-de-jeu-brouillon'))}</textarea>
- <div class="row"><input id="ideaBy" maxlength="40" placeholder="Ton prénom (facultatif)" aria-label="Ton prénom" value="${esc(lsGet('carnet-de-jeu-prenom'))}"><button id="ideaGo">Proposer l'idée</button></div></form>
+ <div class="row"><span class="hint" style="flex:1 1 160px;margin:0">${lsGet('carnet-de-jeu-prenom')?`Signée « ${esc(lsGet('carnet-de-jeu-prenom'))} »`:'Signée « anonyme »'} · <button type="button" class="ghost" data-tab="moi" style="min-height:0;padding:2px 8px">${lsGet('carnet-de-jeu-prenom')?'changer':'dire qui tu es'}</button></span><button id="ideaGo">Proposer l'idée</button></div></form>
  <div class="ifilters">${chips.map(([k,l,n])=>`<button type="button" data-ifilter="${k}" aria-pressed="${ifilter===k}">${l} (${n})</button>`).join('')}</div>
  <div class="idea-list">${body}</div>`;
 }
@@ -628,9 +639,8 @@ function bindIdeas(){
  document.querySelectorAll('[data-ifilter]').forEach(b=>b.onclick=()=>{ifilter=b.dataset.ifilter;render()});
  $('#ideaForm').onsubmit=async e=>{
   e.preventDefault();
-  const t=ta.value.trim(),par=$('#ideaBy').value.trim().slice(0,40);
+  const t=ta.value.trim(),par=lsGet('carnet-de-jeu-prenom').trim().slice(0,40);
   if(t.length<3){toast('Écris ton idée (3 caractères minimum)');return}
-  lsSet('carnet-de-jeu-prenom',par);
   const btn=$('#ideaGo');btn.disabled=true;btn.textContent='Envoi…';
   try{
    const j=await api({action:'idee',texte:t.slice(0,1000),par});
