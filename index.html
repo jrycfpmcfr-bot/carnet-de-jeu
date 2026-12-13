@@ -178,7 +178,7 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px
 </style>
 </head>
 <body>
-<claude-header class="top"><button id="back" hidden aria-label="Retour aux parties">‹ Parties</button><h1 id="ttl">Carnet de jeu</h1><button class="gear" id="gear" aria-label="Réglages : couleur et thème"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></claude-header>
+<claude-header class="top"><button id="back" hidden aria-label="Retour">‹ Retour</button><h1 id="ttl">Carnet de jeu</h1><button class="gear" id="gear" aria-label="Réglages : couleur et thème"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></claude-header>
 <main class="band"><div class="wrap" id="app"><h2>Carnet de jeu</h2><p>Chargement…</p></div></main>
 <footer class="credit">© 2026 · Fait par Kévin Steinlein pour ma Chlo <span class="heart" aria-label="avec amour">♥</span></footer>
 <div class="modal" id="setup" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="s-ttl" id="setup-box"></div></div>
@@ -480,9 +480,9 @@ function render(){
  const p=view.p&&P(view.p);
  $('#back').hidden=!p;
  $('#ttl').textContent=p?p.name:'Carnet de jeu';
- const idees=!p&&view.tab==='idees',moi=!p&&view.tab==='moi',hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
- $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():hist?histHTML():stats?statsHTML():homeHTML();
- if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else if(hist)bindHist();else if(!stats)bindHome();
+ const enc=!p&&view.tab==='encours',idees=!p&&view.tab==='idees',moi=!p&&view.tab==='moi',hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
+ $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():hist?histHTML():stats?statsHTML():enc?encoursHTML():homeHTML();
+ if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else if(hist)bindHist();else if(enc)bindParties();else if(!stats)bindHome();
  if(!p)bindTabs();
  hot();
 }
@@ -494,23 +494,31 @@ function gameLine(g){
  return w+' · '+t;
 }
 function homeHTML(){
- const live=S.parties.filter(p=>!p.deleted);
- const cards=live.map(p=>{
-  const g=GM[p.g],tt=totals(p),o=order(p,tt),end=ended(p,tt);
-  return `<div class="party"><span class="badge" style="background:${g.c}">${esc(ini(p.name))}</span><div class="who"><b>${esc(p.name)}</b><div>${o.map(i=>esc(p.players[i])+' '+tt[i]).join(' · ')}</div><div>${end?'Terminée':g.k==='s'?'En cours':'Manche '+(p.rounds.length+1)} · ${new Date(p.updatedAt).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</div></div><div class="act"><button data-open="${esc(p.id)}">${end?'Voir':'Reprendre'}</button><button class="ghost" data-del="${esc(p.id)}">Supprimer</button></div></div>`}).join('');
  const tiles=GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="badge" style="background:${g.c}">${esc(ini(g.n))}</span><b>${esc(g.n)}</b><small>${esc(gameLine(g))}</small></button>`).join('');
+ const n=nLive();
  return tabsHTML()+`<div class="hero"><div><h2>À qui le tour de compter ?</h2><p>Choisis un jeu, entre les joueurs, puis note les manches au doigt ou à la voix : « Alice 12, Bob 5, valider ».</p></div></div>
- <h3 class="sec">Parties</h3>${cards?`<div class="parties">${cards}</div>`:`<div class="empty">Aucune partie pour l'instant. Choisis un jeu ci-dessous pour commencer.</div>`}
- <h3 class="sec">Nouvelle partie</h3><input id="q" type="search" placeholder="Chercher un jeu" aria-label="Chercher un jeu" style="margin-bottom:12px"><div class="games" id="games">${tiles}</div>
+ ${n?`<p style="margin:-6px 0 14px"><button class="ghost" data-tab="encours">${n} partie${n>1?'s':''} en cours ›</button></p>`:''}
+ <input id="q" type="search" placeholder="Chercher un jeu" aria-label="Chercher un jeu" style="margin-bottom:12px"><div class="games" id="games">${tiles}</div>
  <p class="foot">Les parties sont gardées sur cet appareil.</p>`;
 }
-function bindHome(){
- document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>setup(b.dataset.g));
+function partyCard(p){
+  const g=GM[p.g],tt=totals(p),o=order(p,tt),end=ended(p,tt);
+  return `<div class="party"><span class="badge" style="background:${g.c}">${esc(ini(p.name))}</span><div class="who"><b>${esc(p.name)}</b><div>${o.map(i=>esc(p.players[i])+' '+tt[i]).join(' · ')}</div><div>${end?'Terminée':g.k==='s'?'En cours':'Manche '+(p.rounds.length+1)} · ${new Date(p.updatedAt).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</div></div><div class="act"><button data-open="${esc(p.id)}">${end?'Voir':'Reprendre'}</button><button class="ghost" data-del="${esc(p.id)}">Supprimer</button></div></div>`;
+}
+function encoursHTML(){
+ const cards=liveParties().map(partyCard).join('');
+ return tabsHTML()+`<div class="hero"><div><h2>En cours</h2><p>Les parties pas encore terminées. Les parties finies sont dans l'onglet Historique.</p></div></div>
+ ${cards?`<div class="parties">${cards}</div>`:`<div class="empty">Aucune partie en cours. <button class="ghost" data-tab="jeux" style="margin-top:10px">Choisir un jeu</button></div>`}`;
+}
+function bindParties(){
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
   if(b.dataset.sure){const p=P(b.dataset.del);p.deleted=true;touch(p);render();toast('Partie supprimée')}
   else{b.dataset.sure=1;b.textContent='Confirmer ?';b.classList.add('red');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Supprimer';b.classList.remove('red')}},3000)}
  });
+}
+function bindHome(){
+ document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>setup(b.dataset.g));
  const q=$('#q');q.oninput=()=>{const v=words(q.value).join(' ');document.querySelectorAll('#games .game').forEach(b=>{b.hidden=v&&!words(GM[b.dataset.g].n).join(' ').includes(v)})};
 }
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -664,9 +672,11 @@ async function api(body){
   const j=await r.json();if(j.error)throw new Error(j.error);return j;
  }finally{clearTimeout(tm)}
 }
+const liveParties=()=>S.parties.filter(p=>!p.deleted&&!ended(p,totals(p)));
+const nLive=()=>liveParties().length;
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
- return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['idees','moi','hist','stats'].includes(view.tab)}">Parties</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
+ return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['encours','idees','moi','hist','stats'].includes(view.tab)}">Jeux</button><button role="tab" data-tab="encours" aria-selected="${view.tab==='encours'}">En cours${nLive()?`<span class="count">${nLive()}</span>`:''}</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
 }
 /* ---------- Historique et statistiques ---------- */
 function finished(){
@@ -676,10 +686,10 @@ function finished(){
 const winners=x=>x.o.filter(i=>x.tt[i]===x.tt[x.o[0]]).map(i=>x.p.players[i]);
 function histHTML(){
  const f=finished();
- const list=f.map(x=>{const g=GM[x.p.g];return `<div class="party"><span class="badge" style="background:${g.c}">${esc(ini(x.p.name))}</span><div class="who"><b>${esc(x.p.name)}</b><div>🏆 ${winners(x).map(esc).join(' et ')} · ${x.tt[x.o[0]]} pts</div><div>${x.o.map(i=>esc(x.p.players[i])+' '+x.tt[i]).join(' · ')}</div><div>${esc(fmtDay(x.p.updatedAt))}</div></div><div class="act"><button data-open="${esc(x.p.id)}">Voir</button></div></div>`}).join('');
+ const list=f.map(x=>{const g=GM[x.p.g];return `<div class="party"><span class="badge" style="background:${g.c}">${esc(ini(x.p.name))}</span><div class="who"><b>${esc(x.p.name)}</b><div>🏆 ${winners(x).map(esc).join(' et ')} · ${x.tt[x.o[0]]} pts</div><div>${x.o.map(i=>esc(x.p.players[i])+' '+x.tt[i]).join(' · ')}</div><div>${esc(fmtDay(x.p.updatedAt))}</div></div><div class="act"><button data-open="${esc(x.p.id)}">Voir</button><button class="ghost" data-del="${esc(x.p.id)}">Supprimer</button></div></div>`}).join('');
  return tabsHTML()+`<div class="hero"><div><h2>Historique</h2><p>Les parties terminées, de la plus récente à la plus ancienne.</p></div></div>${list?`<div class="parties">${list}</div>`:`<div class="empty">Aucune partie terminée pour l'instant.</div>`}`;
 }
-function bindHist(){document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open))}
+function bindHist(){bindParties()}
 function statsHTML(){
  const f=finished(),pl={};
  for(const x of f){
