@@ -22,13 +22,16 @@
  * (nouvelle, en-cours, faite, refusee) ou écris une reponse ; supprime une ligne pour retirer une idée.
  */
 const CODE_ADMIN = 'change-moi';
+// Identifiant du Google Sheets (dans son adresse, entre /d/ et /edit). Laisse vide si le script est ouvert depuis le tableau (Extensions › Apps Script).
+const ID_TABLEAU = '';
 const IDEES = ['id', 'texte', 'par', 'le', 'statut', 'reponse'];
 const CARNETS = ['code', 'maj'];
 const PARTIES = ['id', 'cle', 'data', 'maj'];
 const VOTES = ['idee_id', 'appareil', 'vote'];
 
 function feuille_(nom, entetes) {
-  const ss = SpreadsheetApp.getActive();
+  const ss = ID_TABLEAU ? SpreadsheetApp.openById(ID_TABLEAU) : SpreadsheetApp.getActive();
+  if (!ss) throw new Error('Tableau introuvable : renseigne ID_TABLEAU en haut du script');
   let sh = ss.getSheetByName(nom);
   if (!sh) { sh = ss.insertSheet(nom); sh.appendRow(entetes); sh.setFrozenRows(1); }
   return sh;
