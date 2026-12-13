@@ -35,7 +35,7 @@ Valeurs propres à chaque jeu (Uno, Skyjo, Flip 7 avec x2, Azul, Dutch, Phase 10
 
 ## Boîte à idées
 Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
-Les idées sont gardées gratuitement dans un Google Sheets, et chaque nouvelle idée est envoyée par mail.
+Les idées sont gardées gratuitement dans un Google Sheets.
 Installation : suivre les étapes en tête de `apps-script/boite-a-idees.gs`, puis coller l'URL de l'application Web
 dans `const IDEES_URL=''` en haut du script de `index.html`.
 

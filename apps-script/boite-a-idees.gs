@@ -4,17 +4,15 @@
  * Installation (une seule fois) :
  *  1. Crée un Google Sheets vide (sheets.new), nomme-le « Boîte à idées Carnet de jeu ».
  *  2. Menu Extensions › Apps Script. Efface le contenu, colle tout ce fichier, enregistre.
- *  3. Remplace l'adresse MAIL ci-dessous par la tienne (elle reste privée, dans ton compte Google).
- *  4. Bouton Déployer › Nouveau déploiement › type « Application Web » :
+ *  3. Bouton Déployer › Nouveau déploiement › type « Application Web » :
  *       Exécuter en tant que : Moi    ·    Qui a accès : Tout le monde
  *     Autorise l'accès quand Google le demande.
- *  5. Copie l'URL de l'application Web (elle finit par /exec) et colle-la dans
+ *  4. Copie l'URL de l'application Web (elle finit par /exec) et colle-la dans
  *     const IDEES_URL='' en haut du script de index.html.
  *
  * Gestion : dans le tableau, onglet « Idees », change la colonne statut
  * (nouvelle, en-cours, faite, refusee) ou écris une reponse ; supprime une ligne pour retirer une idée.
  */
-const MAIL = 'ton.adresse@gmail.com';
 const IDEES = ['id', 'texte', 'par', 'le', 'statut', 'reponse'];
 const VOTES = ['idee_id', 'appareil', 'vote'];
 
@@ -52,10 +50,6 @@ function doPost(e) {
       if (t.length < 3) return json_({ error: 'texte' });
       const idee = { id: Utilities.getUuid(), texte: t, par: par, le: new Date().toISOString(), statut: 'nouvelle', reponse: '' };
       feuille_('Idees', IDEES).appendRow(IDEES.map(k => idee[k]));
-      try {
-        MailApp.sendEmail(MAIL, 'Nouvelle idée pour le Carnet de jeu' + (par ? ' (' + par + ')' : ''),
-          t + '\n\n' + (par ? '— ' + par + '\n' : '') + '\nTableau : ' + SpreadsheetApp.getActive().getUrl());
-      } catch (err) {}
       return json_({ idee: idee });
     }
     if (d.action === 'vote') {
