@@ -497,7 +497,7 @@ function homeHTML(){
  const tiles=GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="badge" style="background:${g.c}">${esc(ini(g.n))}</span><b>${esc(g.n)}</b><small>${esc(gameLine(g))}</small></button>`).join('');
  const n=nLive();
  return tabsHTML()+`<div class="hero"><div><h2>À qui le tour de compter ?</h2><p>Choisis un jeu, entre les joueurs, puis note les manches au doigt ou à la voix : « Alice 12, Bob 5, valider ».</p></div></div>
- ${n?`<p style="margin:-6px 0 14px"><button class="ghost" data-tab="encours">${n} partie${n>1?'s':''} en cours ›</button></p>`:''}
+ ${n?`<h3 class="sec" style="margin-top:0">En cours</h3><div class="parties">${liveParties().map(partyCard).join('')}</div><h3 class="sec">Nouvelle partie</h3>`:''}
  <input id="q" type="search" placeholder="Chercher un jeu" aria-label="Chercher un jeu" style="margin-bottom:12px"><div class="games" id="games">${tiles}</div>
  <p class="foot">Les parties sont gardées sur cet appareil.</p>`;
 }
@@ -507,7 +507,7 @@ function partyCard(p){
 }
 function encoursHTML(){
  const cards=liveParties().map(partyCard).join('');
- return tabsHTML()+`<div class="hero"><div><h2>En cours</h2><p>Les parties pas encore terminées. Les parties finies sont dans l'onglet Historique.</p></div></div>
+ return tabsHTML()+`<div class="hero"><div><h2>En cours</h2><p>Les parties pas encore terminées.</p></div></div>
  ${cards?`<div class="parties">${cards}</div>`:`<div class="empty">Aucune partie en cours. <button class="ghost" data-tab="jeux" style="margin-top:10px">Choisir un jeu</button></div>`}`;
 }
 function bindParties(){
@@ -518,6 +518,7 @@ function bindParties(){
  });
 }
 function bindHome(){
+ bindParties();
  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>setup(b.dataset.g));
  const q=$('#q');q.oninput=()=>{const v=words(q.value).join(' ');document.querySelectorAll('#games .game').forEach(b=>{b.hidden=v&&!words(GM[b.dataset.g].n).join(' ').includes(v)})};
 }
@@ -676,7 +677,7 @@ const liveParties=()=>S.parties.filter(p=>!p.deleted&&!ended(p,totals(p)));
 const nLive=()=>liveParties().length;
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
- return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['encours','idees','moi','hist','stats'].includes(view.tab)}">Jeux</button><button role="tab" data-tab="encours" aria-selected="${view.tab==='encours'}">En cours${nLive()?`<span class="count">${nLive()}</span>`:''}</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
+ return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['encours','idees','moi','hist','stats'].includes(view.tab)}">Jeux</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
 }
 /* ---------- Historique et statistiques ---------- */
 function finished(){
