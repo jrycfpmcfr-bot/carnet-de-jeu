@@ -290,13 +290,13 @@ const P=id=>S.parties.find(p=>p.id===id);
 const ini=n=>n.replace(/[^A-Za-zÀ-ÿ0-9 ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 
 function loadLocal(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.parties))return s}catch(e){}return null}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudLater()}
 function touch(p){p.updatedAt=Date.now();saveLocal();sync(p);if(p.share)schedulePublish(p)}
 
 /* ---------- Synchronisation (db Claude) ---------- */
 let DB=null,COL=null;const wq={};
 function sync(p){if(!DB)return;queue('p_'+p.id,p)}
-function syncNames(){if(DB)queue('prefs',{names:S.names,updatedAt:Date.now()})}
+function syncNames(){S.namesAt=Date.now();saveLocal();if(DB)queue('prefs',{names:S.names,updatedAt:Date.now()})}
 function queue(id,obj){const q=wq[id]||(wq[id]={busy:false,next:null});q.next=JSON.parse(JSON.stringify(obj));if(!q.busy)flush(id)}
 async function flush(id){const q=wq[id];if(!q.next){q.busy=false;return}q.busy=true;const v=q.next;q.next=null;try{await DB.doc(COL+'/'+id).set(v)}catch(e){}flush(id)}
 /* ---------- Calculs ---------- */
@@ -789,6 +789,62 @@ function startFollow(){
 }
 addEventListener('hashchange',()=>{if(followId())startFollow()});
 
+/* ---------- Synchronisation entre appareils (Safari, appli installée, autre téléphone) ---------- */
+const SYNC_KEY='carnet-de-jeu-synchro';
+let cloudT=null,cloudBusy=false,cloudAgain=false,lastSync=0,syncErr='';
+const syncCode=()=>lsGet(SYNC_KEY);
+function cloudLater(){if(!syncCode())return;clearTimeout(cloudT);cloudT=setTimeout(()=>cloudSync(true),2500)}
+function mergeState(r){
+ let changed=false,localNewer=false;
+ const rp=Array.isArray(r&&r.parties)?r.parties:[],rm=new Map(rp.map(p=>[p.id,p])),lm=new Map(S.parties.map(p=>[p.id,p]));
+ for(const p of rp){const l=lm.get(p.id);
+  if(!l){p.pending=p.pending||p.players.map(()=>null);p.sheet=p.sheet||{};p.rounds=p.rounds||[];p.notes=p.notes||{};S.parties.push(p);changed=true}
+  else if((p.updatedAt||0)>(l.updatedAt||0)){Object.assign(l,p);changed=true}
+  else if((l.updatedAt||0)>(p.updatedAt||0))localNewer=true}
+ for(const l of S.parties)if(!rm.has(l.id))localNewer=true;
+ if(changed)S.parties.sort((a,b)=>(b.created||0)-(a.created||0));
+ if((r.namesAt||0)>(S.namesAt||0)){S.names=Array.isArray(r.names)?r.names:[];S.namesAt=r.namesAt;changed=true}
+ else if((S.namesAt||0)>(r.namesAt||0))localNewer=true;
+ return {changed,localNewer};
+}
+async function cloudSync(push){
+ const code=syncCode();if(!code||!IDEES_URL)return;
+ if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
+ try{
+  const j=await api({action:'carnet',code});
+  let m={changed:false,localNewer:true};
+  if(j.carnet){m=mergeState(JSON.parse(j.carnet))}
+  if(m.changed){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+   const a=document.activeElement;if(!follow&&!(a&&a.closest&&a.closest('#app')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}
+  if(m.localNewer||push)await api({action:'carnet',code,data:JSON.stringify({parties:S.parties,names:S.names,namesAt:S.namesAt||0})});
+  lastSync=Date.now();syncErr='';
+ }catch(e){syncErr=e&&e.message==='action'?'script':'reseau'}
+ finally{cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudSync(true)}}
+}
+function newSyncCode(){let c='';while(c.length<24)c+=Math.random().toString(36).slice(2);return c.slice(0,24)}
+const syncLink=()=>location.origin+location.pathname+'#synchro='+syncCode();
+(function(){const m=location.hash.match(/^#synchro=([a-z0-9]{16,40})$/);if(m){lsSet(SYNC_KEY,m[1]);history.replaceState(null,'',location.pathname);setTimeout(()=>{toast('Appareil relié : récupération du carnet…');cloudSync(true)},300)}})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSync(false)});
+setInterval(()=>{if(document.visibilityState==='visible')cloudSync(false)},60000);
+function syncHTML(){
+ if(!READY())return `<h3 style="margin-top:20px">Synchronisation ${SOON}</h3><p class="hint">Retrouver les mêmes parties et joueurs dans Safari, dans l'appli installée et sur un autre téléphone : arrive bientôt.</p>`;
+ const c=syncCode();
+ if(!c)return `<h3 style="margin-top:20px">Synchronisation</h3><p class="hint">Retrouve les mêmes parties et joueurs dans Safari, dans l'appli installée et sur tes autres appareils.</p>
+ <div class="row"><button id="syOn" style="flex:1">Activer sur cet appareil</button></div>
+ <label for="syCode">J'ai déjà un code (venant d'un autre appareil)</label><div class="row"><input id="syCode" autocomplete="off" placeholder="Colle le code ou le lien"><button class="ghost" id="syJoin">Relier</button></div>`;
+ return `<h3 style="margin-top:20px">Synchronisation ✓</h3><p class="hint">${syncErr==='script'?'Le script Google doit être mis à jour.':syncErr?'Pas de connexion : la synchro reprendra toute seule.':lastSync?'Dernière synchro à '+new Date(lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.':'Synchro en cours…'} Ouvre ce lien sur l'autre appareil (ou dans l'appli installée) pour le relier.</p>
+ <label for="syShow">Code de synchronisation</label><input id="syShow" readonly value="${esc(c)}">
+ <div class="row"><button id="syLink" style="flex:1">Copier le lien pour un autre appareil</button></div>
+ <div class="row"><button class="ghost" id="syNow">Synchroniser maintenant</button><button class="ghost" id="syOff">Arrêter ici</button></div>`;
+}
+function bindSync(){
+ const on=$('#syOn');if(on)on.onclick=async()=>{lsSet(SYNC_KEY,newSyncCode());await cloudSync(true);drawSettings();toast('Synchronisation activée')};
+ const jn=$('#syJoin');if(jn)jn.onclick=async()=>{const v=$('#syCode').value.trim(),m=v.match(/([a-z0-9]{16,40})\s*$/);if(!m){toast('Code non reconnu');return}lsSet(SYNC_KEY,m[1]);await cloudSync(true);drawSettings();render();toast('Appareil relié')};
+ const lk=$('#syLink');if(lk)lk.onclick=async()=>{const u=syncLink();try{if(navigator.share){await navigator.share({title:'Carnet de jeu',text:'Ouvre ce lien pour relier ton carnet de jeu :',url:u});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(u);toast('Lien copié')}catch(e){$('#syShow').select()}};
+ const nw=$('#syNow');if(nw)nw.onclick=async()=>{await cloudSync(true);drawSettings();toast(syncErr?'Synchro impossible pour l’instant':'Synchronisé')};
+ const of=$('#syOff');if(of)of.onclick=()=>{if(!of.dataset.sure){of.dataset.sure=1;of.textContent='Confirmer ?';of.classList.add('red');return}lsSet(SYNC_KEY,'');drawSettings();toast('Synchronisation arrêtée sur cet appareil')};
+}
+
 /* ---------- Historique et statistiques ---------- */
 function finished(){
  return S.parties.filter(p=>!p.deleted).map(p=>{const tt=totals(p);return {p,tt,o:order(p,tt),end:ended(p,tt)}}).filter(x=>x.end&&(x.p.rounds.length||GM[x.p.g].k==='s'))
@@ -856,7 +912,7 @@ async function loadIdeas(){
 }
 /* Fonctions qui demandent la nouvelle version du script Google : affichées « Bientôt » tant qu'il n'est pas mis à jour */
 let SCRIPT_V=0;
-const READY=()=>SCRIPT_V>=2;
+const READY=()=>SCRIPT_V>=3;
 const SOON='<span class="soon">Bientôt</span>';
 const ADMIN=()=>READY()&&!!lsGet('carnet-de-jeu-admin');
 async function adminSave(x,patch){
@@ -991,7 +1047,9 @@ function drawSettings(){
  <p class="hint">Affiché sous les idées que tu proposes. Les votes restent anonymes.</p>
  <label for="sCode">Code administrateur (facultatif) ${READY()?'':SOON}</label><input id="sCode" type="password" maxlength="60" autocomplete="off" placeholder="${READY()?'Pour répondre aux idées et les supprimer':'Gestion des idées : bientôt disponible'}" value="${esc(lsGet('carnet-de-jeu-admin'))}"${READY()?'':' disabled'}>
  <p class="hint">${!READY()?'Répondre aux idées et les supprimer depuis l’appli : arrive bientôt.':lsGet('carnet-de-jeu-admin')?'Mode administrateur activé sur ce téléphone.':'Seul le propriétaire du carnet a ce code.'}</p>
+ ${syncHTML()}
  <div class="row" style="margin-top:18px"><button id="sclose" style="flex:1">Enregistrer et fermer</button></div>`;
+ bindSync();
  box.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{look.couleur=b.dataset.col;saveLook()});
  box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{look.theme=b.dataset.mode;saveLook()});
  const saveWho=()=>{const n=$('#sNom').value.trim().slice(0,40),c=$('#sCode').value.trim();const ch=n!==lsGet('carnet-de-jeu-prenom')||c!==lsGet('carnet-de-jeu-admin');lsSet('carnet-de-jeu-prenom',n);lsSet('carnet-de-jeu-admin',c);return ch};
@@ -1012,7 +1070,7 @@ function start(data){
  for(const p of S.parties){p.pending=p.pending||p.players.map(()=>null);p.sheet=p.sheet||{};p.rounds=p.rounds||[];p.notes=p.notes||{}}
  if(view.p&&!P(view.p))view.p=null;
  if(followId())startFollow();else render();
- loadIdeas();
+ loadIdeas().then(()=>cloudSync(false));
  window.claude?.hot?.snapshot?.(()=>({S,view}));
 }
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

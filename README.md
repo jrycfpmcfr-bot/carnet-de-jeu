@@ -46,6 +46,11 @@ En l'ouvrant, chacun choisit « Qui es-tu ? » parmi les joueurs de la partie et
 mis à jour toutes les 5 secondes. Seul le téléphone qui a créé la partie peut la modifier.
 Passe par le même script Google que la boîte à idées (onglet « Parties » du tableau).
 
+## Synchronisation entre appareils
+Roue crantée › Synchronisation › « Activer sur cet appareil » : un code est créé et les parties et joueurs sont sauvegardés
+dans le Google Sheets (onglet « Carnets »). Sur l'autre appareil (ou dans l'appli installée, qui a sa propre mémoire
+sur iPhone), colle ce code dans « J'ai déjà un code » : les deux carnets sont fusionnés puis restent à jour.
+
 ## Installer sur le téléphone
 Depuis GitHub Pages : Safari › Partager › « Sur l'écran d'accueil » (ou Chrome › « Installer l'application »).
 L'appli s'ouvre alors en plein écran et marche hors connexion (sauf la boîte à idées).

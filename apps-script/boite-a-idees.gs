@@ -15,6 +15,7 @@
  * Mise à jour du script : Déployer › Gérer les déploiements › crayon › Version : Nouvelle version › Déployer
  *   (garde la même adresse ; « Nouveau déploiement » en créerait une autre).
  *
+ * Synchronisation : l'onglet « Carnets » garde les carnets synchronisés (une ligne par code).
  * Suivi en direct : l'onglet « Parties » garde les parties partagées (une ligne par partie, supprimable sans risque).
  *
  * Gestion : dans le tableau, onglet « Idees », change la colonne statut
@@ -22,6 +23,7 @@
  */
 const CODE_ADMIN = 'change-moi';
 const IDEES = ['id', 'texte', 'par', 'le', 'statut', 'reponse'];
+const CARNETS = ['code', 'maj'];
 const PARTIES = ['id', 'cle', 'data', 'maj'];
 const VOTES = ['idee_id', 'appareil', 'vote'];
 
@@ -52,7 +54,7 @@ function doGet(e) {
     for (let i = 1; i < v.length; i++) if (v[i][0] === String(pid)) return json_({ partie: String(v[i][2]) });
     return json_({ error: 'introuvable' });
   }
-  return json_({ version: 2, ideas: lignes_(feuille_('Idees', IDEES)), votes: lignes_(feuille_('Votes', VOTES)) });
+  return json_({ version: 3, ideas: lignes_(feuille_('Idees', IDEES)), votes: lignes_(feuille_('Votes', VOTES)) });
 }
 
 function doPost(e) {
@@ -73,6 +75,30 @@ function doPost(e) {
       if (!id || app.length < 10) return json_({ error: 'vote' });
       for (let i = v.length - 1; i >= 1; i--) if (v[i][0] === id && v[i][1] === app) sh.deleteRow(i + 1);
       if (['pour', 'contre', 'neutre'].includes(d.vote)) sh.appendRow([id, app, d.vote]);
+      return json_({ ok: true });
+    }
+    // Synchronisation : un carnet (parties + joueurs) partagé entre les appareils qui ont le même code.
+    // Le texte est coupé en morceaux de 45 000 caractères (une cellule en accepte 50 000).
+    if (d.action === 'carnet') {
+      const code = String(d.code || '');
+      if (!/^[a-z0-9]{16,40}$/.test(code)) return json_({ error: 'code' });
+      const sh = feuille_('Carnets', CARNETS), v = sh.getDataRange().getValues();
+      let row = 0;
+      for (let i = 1; i < v.length; i++) if (v[i][0] === code) { row = i + 1; break; }
+      if (d.data == null) {
+        if (!row) return json_({ carnet: null });
+        return json_({ carnet: v[row - 1].slice(2).join('') });
+      }
+      const data = String(d.data);
+      if (data.length > 2000000) return json_({ error: 'taille' });
+      const parts = [];
+      for (let k = 0; k < data.length; k += 45000) parts.push(data.slice(k, k + 45000));
+      if (!parts.length) parts.push('');
+      if (!row) { sh.appendRow([code, new Date().toISOString()]); row = sh.getLastRow(); }
+      const last = sh.getLastColumn();
+      if (last > 2) sh.getRange(row, 3, 1, last - 2).clearContent();
+      sh.getRange(row, 2).setValue(new Date().toISOString());
+      sh.getRange(row, 3, 1, parts.length).setNumberFormat('@').setValues([parts]);
       return json_({ ok: true });
     }
     // Suivi en direct : le maître du jeu publie la partie ; seule sa clé peut la modifier.
