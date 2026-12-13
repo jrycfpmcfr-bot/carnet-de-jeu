@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <script>
-{const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f'],['noel','Noël','#d7eedb','#0d2419']];let a={};try{a=JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){}const c=COULEURS.find(x=>x[0]===a.couleur)||COULEURS[0],r=document.documentElement;r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');if(c[0]==='noel')r.dataset.saison='noel';if(a.theme==='light'||a.theme==='dark')r.dataset.theme=a.theme;}
+{const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','#0f1620'],['vert','Vert','#8fdca6','#0f1a14'],['rose','Rose','#ffb3c7','#1d1016'],['orange','Orange','#ffb066','#1d140c'],['violet','Violet','#c9b6ff','#15111f'],['noel','Noël','#d7eedb','#0d2419']];let a={};try{a=JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){}const c=COULEURS.find(x=>x[0]===(a.couleur||'noel'))||COULEURS[0],r=document.documentElement;r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');if(c[0]==='noel')r.dataset.saison='noel';if(a.theme==='light'||a.theme==='dark')r.dataset.theme=a.theme;}
 </script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#17150f);--paper:light-dark(#fffdf6,#24211a);--ink:light-dark(#1b1a17,#f6f0dd);--mut:light-dark(#5d5747,#b8ae94);--line:light-dark(#c3d4f0,#3b372b);--red:light-dark(#d9302a,#ff6b57);--blue:light-dark(#1d4fc4,#93b2ff);--soft:light-dark(#fff3c4,#2f2b20)}
@@ -920,7 +920,7 @@ const COULEURS=[['jaune','Jaune','#ffd23f','#17150f'],['bleu','Bleu','#7cc4ff','
 const MODES=[['auto','Auto (comme le téléphone)'],['light','Clair'],['dark','Sombre']];
 let look=(()=>{try{return JSON.parse(localStorage.getItem('carnet-de-jeu-apparence')||'{}')}catch(e){return {}}})();
 function applyLook(){
- const c=COULEURS.find(x=>x[0]===look.couleur)||COULEURS[0],r=document.documentElement;
+ const c=COULEURS.find(x=>x[0]===(look.couleur||'noel'))||COULEURS[0],r=document.documentElement;
  r.style.setProperty('--bg','light-dark('+c[2]+','+c[3]+')');
  if(c[0]==='noel')r.dataset.saison='noel';else delete r.dataset.saison;
  if(look.theme==='light'||look.theme==='dark')r.dataset.theme=look.theme;else delete r.dataset.theme;
@@ -929,7 +929,7 @@ function applyLook(){
 }
 function saveLook(){try{localStorage.setItem('carnet-de-jeu-apparence',JSON.stringify(look))}catch(e){}applyLook();drawSettings()}
 function drawSettings(){
- const box=$('#setup-box'),c=look.couleur||'jaune',t=look.theme||'auto';
+ const box=$('#setup-box'),c=look.couleur||'noel',t=look.theme||'auto';
  box.innerHTML=`<h3 id="s-ttl">Réglages</h3>
  <label>Couleur principale</label><div class="swatches">${COULEURS.map(([id,n,l])=>`<button class="swatch" data-col="${id}" style="--sw:${id==='noel'?'linear-gradient(135deg,#c1121f 50%,#1b6b3a 50%)':l}" aria-label="${n}" title="${n}" aria-pressed="${id===c}"></button>`).join('')}</div>
  <label>Thème</label><div class="modes">${MODES.map(([id,n])=>`<button data-mode="${id}" aria-pressed="${id===t}">${n}</button>`).join('')}</div>
