@@ -52,7 +52,7 @@ function doGet(e) {
     for (let i = 1; i < v.length; i++) if (v[i][0] === String(pid)) return json_({ partie: String(v[i][2]) });
     return json_({ error: 'introuvable' });
   }
-  return json_({ ideas: lignes_(feuille_('Idees', IDEES)), votes: lignes_(feuille_('Votes', VOTES)) });
+  return json_({ version: 2, ideas: lignes_(feuille_('Idees', IDEES)), votes: lignes_(feuille_('Votes', VOTES)) });
 }
 
 function doPost(e) {

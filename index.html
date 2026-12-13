@@ -123,6 +123,15 @@ tfoot td.lead{color:var(--red)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
 .top .gear{margin-left:auto;width:44px;padding:0;display:grid;place-items:center}
 .top .gear svg{width:22px;height:22px}
+.top .gear .ico-noel{display:none}
+:root[data-saison=noel] .top .gear .ico-cog{display:none}
+:root[data-saison=noel] .top .gear .ico-noel{display:block;color:#c1121f}
+.soon{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--mut);color:var(--paper);font-size:12px;font-weight:800;vertical-align:middle}
+button.off{opacity:.6}
+input:disabled{opacity:.55}
+.pcard{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.pcard h5{margin:0 0 4px;font:600 18px Fredoka,sans-serif}
+.pcard p{margin:0;line-height:1.55}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
 .swatch{width:48px;height:48px;padding:0;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
 .swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink)}
@@ -179,7 +188,7 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px
 </style>
 </head>
 <body>
-<claude-header class="top"><button id="back" hidden aria-label="Retour">‹ Retour</button><h1 id="ttl">Carnet de jeu</h1><button class="gear" id="gear" aria-label="Réglages : couleur et thème"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></claude-header>
+<claude-header class="top"><button id="back" hidden aria-label="Retour">‹ Retour</button><h1 id="ttl">Carnet de jeu</h1><button class="gear" id="gear" aria-label="Réglages : couleurs, thème et qui es-tu"><svg class="ico-cog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><svg class="ico-noel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3.6 10.4 7 9.5 6.1 6.1M17.9 17.9 17 14.5l3.4-.9M3.6 13.6 7 14.5l-.9 3.4M17.9 6.1 17 9.5l3.4.9"/></svg></button></claude-header>
 <main class="band"><div class="wrap" id="app"><h2>Carnet de jeu</h2><p>Chargement…</p></div></main>
 <footer class="credit">© 2026 · Fait par Kévin Steinlein pour ma Chlo <span class="heart" aria-label="avec amour">♥</span></footer>
 <div class="modal" id="setup" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="s-ttl" id="setup-box"></div></div>
@@ -481,7 +490,7 @@ function render(){
  const p=view.p&&P(view.p);
  $('#back').hidden=!p;
  $('#ttl').textContent=p?p.name:'Carnet de jeu';
- const enc=!p&&view.tab==='encours',idees=!p&&view.tab==='idees',moi=!p&&view.tab==='moi',hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
+ const enc=!p&&view.tab==='encours',idees=!p&&view.tab==='idees',moi=false,hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
  $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():hist?histHTML():stats?statsHTML():enc?encoursHTML():homeHTML();
  if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else if(hist)bindHist();else if(enc)bindParties();else if(stats)bindStats();else bindHome();
  if(!p)bindTabs();
@@ -548,7 +557,7 @@ function partyHTML(p){
  <div class="voice"><button class="mic" id="mic" hidden aria-label="Dicter les scores">${MIC}</button><form id="vf"><input id="vt" autocomplete="off" enterkeyhint="send" placeholder="Ex. : ${esc(ex)}" aria-label="Phrase de score"><button>OK</button></form><div class="heard" id="heard">${micHint()}</div></div>
  ${entryHTML(p)}
  <div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
- <div class="bar">${g.k==='r'?`<button id="commit" class="grow">Valider la manche ${p.rounds.length+1}</button>`:''}<button class="ghost" id="undo">Annuler</button>${g.k==='r'&&p.rounds.length?`<button class="ghost" id="droplast">Supprimer la manche ${p.rounds.length}</button>`:''}<button class="ghost" id="again">Revanche</button><button class="ghost" id="live">📤 ${p.share?'Lien de suivi':'Partager le lien'}</button>${end?'':`<button class="ghost" id="share2">Partager</button>`}${g.k==='r'&&!end?`<button class="ghost" id="stop">Terminer</button>`:''}</div>
+ <div class="bar">${g.k==='r'?`<button id="commit" class="grow">Valider la manche ${p.rounds.length+1}</button>`:''}<button class="ghost" id="undo">Annuler</button>${g.k==='r'&&p.rounds.length?`<button class="ghost" id="droplast">Supprimer la manche ${p.rounds.length}</button>`:''}<button class="ghost" id="again">Revanche</button><button class="ghost${READY()?'':' off'}" id="live">📤 ${p.share?'Lien de suivi':'Partager le lien'}${READY()?'':' '+SOON}</button>${end?'':`<button class="ghost" id="share2">Partager</button>`}${g.k==='r'&&!end?`<button class="ghost" id="stop">Terminer</button>`:''}</div>
  <h3 class="sec" style="padding:0 16px">Classement</h3>
  <div class="rank">${o.map(i=>`<div><span class="n">${esc(p.players[i])}</span><i style="width:${Math.max(2,Math.abs(tt[i])/max*70)}%"></i>${tt[i]}</div>`).join('')}</div>
  <h3 class="sec" style="padding:0 16px">Notes</h3>
@@ -570,7 +579,7 @@ function bindParty(p){
  $('#again').onclick=again;
  const rv=$('#revanche');if(rv)rv.onclick=again;
  [$('#share'),$('#share2')].forEach(b=>{if(b)b.onclick=()=>shareResult(p)});
- $('#live').onclick=()=>shareLive(p);
+ $('#live').onclick=()=>READY()?shareLive(p):toast('Bientôt : le suivi des scores en direct arrive très vite !');
  const dl=$('#droplast');if(dl)dl.onclick=()=>dropLast(p);
  const fs=$('#first');if(fs)fs.onclick=()=>whoStarts(p);
  const st=$('#stop');if(st)st.onclick=()=>{pushUndo(p);p.done=true;touch(p);render();confetti()};
@@ -679,7 +688,7 @@ const liveParties=()=>S.parties.filter(p=>!p.deleted&&!ended(p,totals(p)));
 const nLive=()=>liveParties().length;
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
- return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['encours','idees','moi','hist','stats'].includes(view.tab)}">Jeux</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button><button role="tab" data-tab="moi" aria-selected="${view.tab==='moi'}">Qui es-tu ?</button></div>`;
+ return `<div class="tabs" role="tablist"><button role="tab" data-tab="jeux" aria-selected="${!['encours','idees','moi','hist','stats'].includes(view.tab)}">Jeux</button><button role="tab" data-tab="hist" aria-selected="${view.tab==='hist'}">Historique</button><button role="tab" data-tab="stats" aria-selected="${view.tab==='stats'}">Stats</button><button role="tab" data-tab="idees" aria-selected="${view.tab==='idees'}">Boîte à idées${open?`<span class="count">${open}</span>`:''}</button></div>`;
 }
 /* ---------- Suivi en direct : le maître du jeu partage un lien, les joueurs suivent les scores ---------- */
 const liveData=p=>({name:p.name,g:p.g,players:p.players,rounds:p.rounds,sheet:p.sheet,target:p.target,w:p.w,exact:p.exact,done:p.done,first:p.first||'',updatedAt:p.updatedAt});
@@ -772,14 +781,14 @@ const plur=(n,w)=>n+' '+w+(n>1?'s':'');
 function statsHTML(){
  const f=finished();
  const gen=statsOf(f,false).map(s=>{const fav=Object.entries(s.games).sort((a,b)=>b[1]-a[1])[0];
-  return `<p class="para"><b>${esc(s.n)}</b> a gagné ${plur(s.wins,'partie')} sur ${s.parties} (${Math.round(100*s.wins/s.parties)} %).${fav?` Son jeu le plus joué est ${esc(fav[0])}${fav[1]>1?' ('+fav[1]+' parties)':''}.`:''}${s.best?` Son meilleur score est ${s.best.v} points à ${esc(s.best.g)}.`:''}</p>`}).join('');
+  return `<div class="pcard"><h5>${esc(s.n)}</h5><p>${esc(s.n)} a joué ${plur(s.parties,'partie')} et en a gagné ${s.wins}, soit ${Math.round(100*s.wins/s.parties)} % de victoires.${fav?` Son jeu le plus joué est ${esc(fav[0])}${fav[1]>1?', avec '+fav[1]+' parties':''}.`:''}${s.best?` Son meilleur score est de ${s.best.v} points, à ${esc(s.best.g)}.`:''}</p></div>`}).join('');
  const played=[...new Set(f.map(x=>x.p.g))];
  if(!statGame||!GM[statGame])statGame=played.length?Object.entries(f.reduce((m,x)=>(m[x.p.g]=(m[x.p.g]||0)+1,m),{})).sort((a,b)=>b[1]-a[1])[0][0]:GAMES[0].id;
  const fg=f.filter(x=>x.p.g===statGame),g=GM[statGame];
- const per=statsOf(fg,true).map(s=>`<p class="para"><b>${esc(s.n)}</b> a gagné ${plur(s.wins,'partie')} sur ${s.parties} (${Math.round(100*s.wins/s.parties)} %).${s.best?` Meilleur score : ${s.best.v} points.`:''}${s.low!=null?` Plus petit score : ${s.low} point${Math.abs(s.low)>1?'s':''}.`:''}</p>`).join('');
+ const per=statsOf(fg,true).map(s=>`<div class="pcard"><h5>${esc(s.n)}</h5><p>À ${esc(g.n)}, ${esc(s.n)} a joué ${plur(s.parties,'partie')} et en a gagné ${s.wins}, soit ${Math.round(100*s.wins/s.parties)} % de victoires.${s.best?` Son meilleur score est de ${s.best.v} points.`:''}${s.low!=null?` Son plus petit score est de ${s.low} point${Math.abs(s.low)>1?'s':''}.`:''}</p></div>`).join('');
  const opts=[...GAMES.filter(x=>played.includes(x.id)),...GAMES.filter(x=>!played.includes(x.id))].map(x=>`<option value="${x.id}"${x.id===statGame?' selected':''}>${esc(x.n)}${played.includes(x.id)?' ('+f.filter(y=>y.p.g===x.id).length+')':''}</option>`).join('');
  return tabsHTML()+`<div class="hero"><div><h2>Stats</h2><p>Calculées sur les parties terminées.</p></div></div>
- <section class="stat"><h4>Tous les jeux</h4>${gen||'<p class="para">Termine une partie pour voir les statistiques.</p>'}<p class="hint">Hors jeux en équipes.</p></section>
+ <section class="stat"><h4>Tous les jeux</h4>${gen||'<p class="para">Aucune partie terminée pour l’instant. Les stats comptent les parties finies : objectif atteint, ou bouton « Terminer » dans la partie.</p>'}<p class="hint">Hors jeux en équipes.</p></section>
  <section class="stat" style="margin-top:14px"><h4>Par jeu</h4><label for="statGame" class="hint" style="display:block;margin:0 0 6px">Choisis un jeu</label><select id="statGame">${opts}</select>
  <div style="margin-top:10px">${per||`<p class="para">Aucune partie de ${esc(g.n)} terminée pour l'instant.</p>`}</div></section>`;
 }
@@ -802,12 +811,16 @@ function bindMoi(){
 function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;render();if(view.tab==='idees')loadIdeas()})}
 async function loadIdeas(){
  if(iState==='loading')return;
- iState='loading';iErr='';if(view.tab==='idees'&&!view.p)render();
- try{const j=await api();ideas=j.ideas||[];ivotes=j.votes||[];iState='ok'}
+ iState='loading';iErr='';if(view.tab==='idees'&&!view.p&&!follow)render();
+ try{const j=await api();ideas=j.ideas||[];ivotes=j.votes||[];SCRIPT_V=+j.version||1;iState='ok'}
  catch(e){iState='error';iErr=e&&e.message==='config'?'config':(navigator.onLine===false?'offline':'error')}
- if(view.tab==='idees'&&!view.p)render();
+ if(!follow&&((view.tab==='idees'&&!view.p)||(view.p&&READY())))render();
 }
-const ADMIN=()=>!!lsGet('carnet-de-jeu-admin');
+/* Fonctions qui demandent la nouvelle version du script Google : affichées « Bientôt » tant qu'il n'est pas mis à jour */
+let SCRIPT_V=0;
+const READY=()=>SCRIPT_V>=2;
+const SOON='<span class="soon">Bientôt</span>';
+const ADMIN=()=>READY()&&!!lsGet('carnet-de-jeu-admin');
 async function adminSave(x,patch){
  const old={...x};Object.assign(x,patch);render();
  try{await api({action:'repondre',code:lsGet('carnet-de-jeu-admin'),id:x.id,statut:x.statut,reponse:x.reponse||''});toast('Enregistré')}
@@ -833,7 +846,7 @@ function ideasHTML(){
  return tabsHTML()+`<div class="hero"><div><h2>Boîte à idées</h2><p>Une idée pour améliorer le carnet, un jeu à ajouter ? Écris-la ici. Vote 👍 pour, 👎 contre ou 🤷 je ne sais pas : les idées les plus soutenues remontent en haut.</p></div></div>
  <form class="idea-form" id="ideaForm"><label for="ideaText" style="font-weight:800;font-size:14px">Ton idée</label>
  <textarea id="ideaText" rows="3" maxlength="1000" placeholder="Ex. : ajouter le jeu Azul">${esc(lsGet('carnet-de-jeu-brouillon'))}</textarea>
- <div class="row"><span class="hint" style="flex:1 1 160px;margin:0">${lsGet('carnet-de-jeu-prenom')?`Signée « ${esc(lsGet('carnet-de-jeu-prenom'))} »`:'Signée « anonyme »'} · <button type="button" class="ghost" data-tab="moi" style="min-height:0;padding:2px 8px">${lsGet('carnet-de-jeu-prenom')?'changer':'dire qui tu es'}</button></span><button id="ideaGo">Proposer l'idée</button></div></form>
+ <div class="row"><span class="hint" style="flex:1 1 160px;margin:0">${lsGet('carnet-de-jeu-prenom')?`Signée « ${esc(lsGet('carnet-de-jeu-prenom'))} »`:'Signée « anonyme »'} · <button type="button" class="ghost" data-who style="min-height:0;padding:2px 8px">${lsGet('carnet-de-jeu-prenom')?'changer':'dire qui tu es'}</button></span><button id="ideaGo">Proposer l'idée</button></div></form>
  <div class="ifilters">${chips.map(([k,l,n])=>`<button type="button" data-ifilter="${k}" aria-pressed="${ifilter===k}">${l} (${n})</button>`).join('')}</div>
  <div class="idea-list">${body}</div>`;
 }
@@ -841,6 +854,7 @@ function bindIdeas(){
  if(iState==='idle')loadIdeas();
  const r=$('#iretry');if(r)r.onclick=()=>loadIdeas();
  const ta=$('#ideaText');ta.oninput=()=>lsSet('carnet-de-jeu-brouillon',ta.value);
+ document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{drawSettings();$('#setup').hidden=false;setTimeout(()=>{const i=$('#sNom');if(i)i.focus()},60)});
  document.querySelectorAll('[data-ifilter]').forEach(b=>b.onclick=()=>{ifilter=b.dataset.ifilter;render()});
  $('#ideaForm').onsubmit=async e=>{
   e.preventDefault();
@@ -934,10 +948,16 @@ function drawSettings(){
  <label>Couleur principale</label><div class="swatches">${COULEURS.map(([id,n,l])=>`<button class="swatch" data-col="${id}" style="--sw:${id==='noel'?'linear-gradient(135deg,#c1121f 50%,#1b6b3a 50%)':l}" aria-label="${n}" title="${n}" aria-pressed="${id===c}"></button>`).join('')}</div>
  <label>Thème</label><div class="modes">${MODES.map(([id,n])=>`<button data-mode="${id}" aria-pressed="${id===t}">${n}</button>`).join('')}</div>
  <p class="hint">La couleur et le thème sont gardés sur ce téléphone.</p>
- <div class="row" style="margin-top:18px"><button id="sclose" style="flex:1">Fermer</button></div>`;
+ <h3 style="margin-top:20px">Qui es-tu ?</h3>
+ <label for="sNom">Ton prénom</label><input id="sNom" maxlength="40" autocomplete="given-name" placeholder="Ex. : Chlo" value="${esc(lsGet('carnet-de-jeu-prenom'))}">
+ <p class="hint">Affiché sous les idées que tu proposes. Les votes restent anonymes.</p>
+ <label for="sCode">Code administrateur (facultatif) ${READY()?'':SOON}</label><input id="sCode" type="password" maxlength="60" autocomplete="off" placeholder="${READY()?'Pour répondre aux idées et les supprimer':'Gestion des idées : bientôt disponible'}" value="${esc(lsGet('carnet-de-jeu-admin'))}"${READY()?'':' disabled'}>
+ <p class="hint">${!READY()?'Répondre aux idées et les supprimer depuis l’appli : arrive bientôt.':lsGet('carnet-de-jeu-admin')?'Mode administrateur activé sur ce téléphone.':'Seul le propriétaire du carnet a ce code.'}</p>
+ <div class="row" style="margin-top:18px"><button id="sclose" style="flex:1">Enregistrer et fermer</button></div>`;
  box.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{look.couleur=b.dataset.col;saveLook()});
  box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{look.theme=b.dataset.mode;saveLook()});
- $('#sclose').onclick=close;
+ const saveWho=()=>{const n=$('#sNom').value.trim().slice(0,40),c=$('#sCode').value.trim();const ch=n!==lsGet('carnet-de-jeu-prenom')||c!==lsGet('carnet-de-jeu-admin');lsSet('carnet-de-jeu-prenom',n);lsSet('carnet-de-jeu-admin',c);return ch};
+ $('#sclose').onclick=()=>{const ch=saveWho();close();if(ch){toast('Enregistré');if(!follow)render()}};
 }
 $('#gear').onclick=()=>{drawSettings();$('#setup').hidden=false};
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyLook)}catch(e){}
@@ -954,6 +974,7 @@ function start(data){
  for(const p of S.parties){p.pending=p.pending||p.players.map(()=>null);p.sheet=p.sheet||{};p.rounds=p.rounds||[];p.notes=p.notes||{}}
  if(view.p&&!P(view.p))view.p=null;
  if(followId())startFollow();else render();
+ loadIdeas();
  window.claude?.hot?.snapshot?.(()=>({S,view}));
 }
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
