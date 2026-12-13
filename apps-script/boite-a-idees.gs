@@ -15,11 +15,14 @@
  * Mise à jour du script : Déployer › Gérer les déploiements › crayon › Version : Nouvelle version › Déployer
  *   (garde la même adresse ; « Nouveau déploiement » en créerait une autre).
  *
+ * Suivi en direct : l'onglet « Parties » garde les parties partagées (une ligne par partie, supprimable sans risque).
+ *
  * Gestion : dans le tableau, onglet « Idees », change la colonne statut
  * (nouvelle, en-cours, faite, refusee) ou écris une reponse ; supprime une ligne pour retirer une idée.
  */
 const CODE_ADMIN = 'change-moi';
 const IDEES = ['id', 'texte', 'par', 'le', 'statut', 'reponse'];
+const PARTIES = ['id', 'cle', 'data', 'maj'];
 const VOTES = ['idee_id', 'appareil', 'vote'];
 
 function feuille_(nom, entetes) {
@@ -42,7 +45,13 @@ function texte_(s, max) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
-function doGet() {
+function doGet(e) {
+  const pid = e && e.parameter && e.parameter.partie;
+  if (pid) {
+    const v = feuille_('Parties', PARTIES).getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) if (v[i][0] === String(pid)) return json_({ partie: String(v[i][2]) });
+    return json_({ error: 'introuvable' });
+  }
   return json_({ ideas: lignes_(feuille_('Idees', IDEES)), votes: lignes_(feuille_('Votes', VOTES)) });
 }
 
@@ -64,6 +73,19 @@ function doPost(e) {
       if (!id || app.length < 10) return json_({ error: 'vote' });
       for (let i = v.length - 1; i >= 1; i--) if (v[i][0] === id && v[i][1] === app) sh.deleteRow(i + 1);
       if (['pour', 'contre', 'neutre'].includes(d.vote)) sh.appendRow([id, app, d.vote]);
+      return json_({ ok: true });
+    }
+    // Suivi en direct : le maître du jeu publie la partie ; seule sa clé peut la modifier.
+    if (d.action === 'partie') {
+      const id = String(d.id || '').slice(0, 40), cle = String(d.cle || '').slice(0, 60), data = String(d.data || '');
+      if (id.length < 10 || cle.length < 10 || data.length > 45000) return json_({ error: 'partie' });
+      const sh = feuille_('Parties', PARTIES), v = sh.getDataRange().getValues();
+      for (let i = 1; i < v.length; i++) if (v[i][0] === id) {
+        if (v[i][1] !== cle) return json_({ error: 'cle' });
+        sh.getRange(i + 1, 3, 1, 2).setValues([[data, new Date().toISOString()]]);
+        return json_({ ok: true });
+      }
+      sh.appendRow([id, cle, data, new Date().toISOString()]);
       return json_({ ok: true });
     }
     if (d.action === 'repondre' || d.action === 'supprimer') {

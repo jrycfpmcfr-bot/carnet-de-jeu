@@ -40,6 +40,12 @@ Valeurs propres à chaque jeu (Uno, Skyjo, Flip 7 avec x2, Azul, Dutch, Phase 10
 - Confettis à la victoire, bouton « Revanche » (même jeu, mêmes joueurs) et « Partager le résultat » (image du classement).
 - Onglets « Historique » (parties terminées) et « Stats » (victoires, jeu préféré, meilleur score par joueur).
 
+## Suivi en direct
+Dans une partie, « 📤 Partager le lien » envoie un lien aux joueurs (par message ou dans un groupe).
+En l'ouvrant, chacun choisit « Qui es-tu ? » parmi les joueurs de la partie et suit son score et le classement,
+mis à jour toutes les 5 secondes. Seul le téléphone qui a créé la partie peut la modifier.
+Passe par le même script Google que la boîte à idées (onglet « Parties » du tableau).
+
 ## Installer sur le téléphone
 Depuis GitHub Pages : Safari › Partager › « Sur l'écran d'accueil » (ou Chrome › « Installer l'application »).
 L'appli s'ouvre alors en plein écran et marche hors connexion (sauf la boîte à idées).
