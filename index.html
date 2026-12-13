@@ -129,6 +129,13 @@ tfoot td.lead{color:var(--red)}
 .soon{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--mut);color:var(--paper);font-size:12px;font-weight:800;vertical-align:middle}
 button.off{opacity:.6}
 input:disabled{opacity:.55}
+.wbars{display:grid;gap:14px;margin-bottom:8px}
+.wtop{display:flex;justify-content:space-between;gap:8px;font-size:17px}
+.wtop span{font-weight:800}
+.wtrack{height:22px;border-radius:11px;background:var(--soft);overflow:hidden;margin:4px 0 2px}
+.wtrack i{display:block;height:100%;border-radius:11px;background:var(--blue)}
+.wtrack i.top{background:var(--red)}
+.wbar small{color:var(--mut);font-size:13px}
 .pcard{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .pcard h5{margin:0 0 4px;font:600 18px Fredoka,sans-serif}
 .pcard p{margin:0;line-height:1.55}
@@ -780,12 +787,14 @@ function statsOf(list,withTeams){
 const plur=(n,w)=>n+' '+w+(n>1?'s':'');
 function statsHTML(){
  const f=finished();
- const gen=statsOf(f,false).map(s=>{const fav=Object.entries(s.games).sort((a,b)=>b[1]-a[1])[0];
-  return `<div class="pcard"><h5>${esc(s.n)}</h5><p>${esc(s.n)} a joué ${plur(s.parties,'partie')} et en a gagné ${s.wins}, soit ${Math.round(100*s.wins/s.parties)} % de victoires.${fav?` Son jeu le plus joué est ${esc(fav[0])}${fav[1]>1?', avec '+fav[1]+' parties':''}.`:''}${s.best?` Son meilleur score est de ${s.best.v} points, à ${esc(s.best.g)}.`:''}</p></div>`}).join('');
+ const bars=(arr,extra)=>{const max=Math.max(1,...arr.map(s=>s.wins));return `<div class="wbars">${arr.map((s,k)=>`<div class="wbar"><div class="wtop"><b>${k===0&&s.wins?'🏆 ':''}${esc(s.n)}</b><span>${plur(s.wins,'victoire')}</span></div><div class="wtrack"><i style="width:${s.wins?Math.max(4,100*s.wins/max):0}%"${k===0&&s.wins?' class="top"':''}></i></div><small>${s.parties} partie${s.parties>1?'s':''} jouée${s.parties>1?'s':''} · ${Math.round(100*s.wins/s.parties)} % de victoires${extra?extra(s):''}</small></div>`).join('')}</div>`};
+ const ga=statsOf(f,false);
+ const gen=ga.length?bars(ga,s=>{const fav=Object.entries(s.games).sort((a,b)=>b[1]-a[1])[0];return fav?' · joue surtout à '+esc(fav[0]):''}):'';
  const played=[...new Set(f.map(x=>x.p.g))];
  if(!statGame||!GM[statGame])statGame=played.length?Object.entries(f.reduce((m,x)=>(m[x.p.g]=(m[x.p.g]||0)+1,m),{})).sort((a,b)=>b[1]-a[1])[0][0]:GAMES[0].id;
  const fg=f.filter(x=>x.p.g===statGame),g=GM[statGame];
- const per=statsOf(fg,true).map(s=>`<div class="pcard"><h5>${esc(s.n)}</h5><p>À ${esc(g.n)}, ${esc(s.n)} a joué ${plur(s.parties,'partie')} et en a gagné ${s.wins}, soit ${Math.round(100*s.wins/s.parties)} % de victoires.${s.best?` Son meilleur score est de ${s.best.v} points.`:''}${s.low!=null?` Son plus petit score est de ${s.low} point${Math.abs(s.low)>1?'s':''}.`:''}</p></div>`).join('');
+ const pa=statsOf(fg,true);
+ const per=pa.length?bars(pa,s=>s.best?' · meilleur score '+s.best.v:s.low!=null?' · plus petit score '+s.low:''):'';
  const opts=[...GAMES.filter(x=>played.includes(x.id)),...GAMES.filter(x=>!played.includes(x.id))].map(x=>`<option value="${x.id}"${x.id===statGame?' selected':''}>${esc(x.n)}${played.includes(x.id)?' ('+f.filter(y=>y.p.g===x.id).length+')':''}</option>`).join('');
  return tabsHTML()+`<div class="hero"><div><h2>Stats</h2><p>Calculées sur les parties terminées.</p></div></div>
  <section class="stat"><h4>Tous les jeux</h4>${gen||'<p class="para">Aucune partie terminée pour l’instant. Les stats comptent les parties finies : objectif atteint, ou bouton « Terminer » dans la partie.</p>'}<p class="hint">Hors jeux en équipes.</p></section>
