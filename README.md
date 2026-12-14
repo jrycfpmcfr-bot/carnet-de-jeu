@@ -57,8 +57,9 @@ L'appli s'ouvre alors en plein écran et marche hors connexion (sauf la boîte �
 
 ## Règles et assistant
 
-Onglet **Règles** (ou bouton « 📖 Règles et assistant » dans une partie) : la règle de score de chaque jeu, la règle complète et un assistant qui répond seulement aux questions sur les règles.
-La règle complète et l'assistant sont marqués **Bientôt** : ils s'activeront avec la prochaine version du script Google.
+Onglet **Règles** (ou bouton « 📖 Règles et assistant » dans une partie) : pour chaque jeu, la règle de score et un résumé de la règle complète (fichier `regles.js` ; Carnaval reste « Bientôt » faute de règle).
+L'**assistant des règles** répond seulement aux questions sur les règles, avec Google Gemini (gratuit, sans crédits Claude), via le script Google : voir « Assistant des règles » en tête de `apps-script/boite-a-idees.gs`.
+Tant que l'assistant n'est pas activé, ou s'il ne peut pas répondre, l'appli cherche les phrases de la règle qui correspondent à la question (fonctionne aussi hors connexion).
 
 ## Boîte à idées
 Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.

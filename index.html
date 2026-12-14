@@ -215,6 +215,7 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px
 <footer class="credit">© 2026 · Fait par Kévin Steinlein pour ma Chlo <span class="heart" aria-label="avec amour">♥</span></footer>
 <div class="modal" id="setup" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="s-ttl" id="setup-box"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="regles.js"></script>
 <script>
 {
 /* ---------- Jeux ---------- */
@@ -922,9 +923,21 @@ async function loadIdeas(){
 }
 /* ---------- Règles et assistant ---------- */
 /* REGLES[id] = [[titre, texte], …] : règles complètes, ajoutées jeu par jeu (sinon « Bientôt »). */
-const REGLES={};
+const REGLES=window.REGLES||{};
 const IA_READY=()=>SCRIPT_V>=4;
 const qas={};
+const VIDE=new Set('les des une un le la de du et en est que qui quoi quand comment combien pour par sur dans avec sans peut peux on il elle je tu ce cet cette ces se si ou au aux pas plus faut fait doit dois mon ma mes ton ta tes son sa ses leur quel quelle quels quelles a y ne avoir etre jeu regle regles'.split(' '));
+const racine=w=>w.length>4?w.replace(/(ements|ement|ees|ee|es|er|ez|ent|e|s|x)$/,''):w;
+/* Recherche locale : les phrases de la règle qui partagent le plus de mots avec la question */
+function cherche(g,q){
+ const qw=[...new Set(words(q).filter(w=>(w.length>1||/\d/.test(w))&&!VIDE.has(w)).map(racine))];if(!qw.length)return [];
+ const src=[['Règle de score',g.d],...(REGLES[g.id]||[])];
+ const ph=src.flatMap(([t,x])=>x.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý0-9«])/).map(p=>({t,p})));
+ const ws=ph.map(o=>new Set(words(o.t+' '+o.p).map(racine))),df=x=>ws.filter(w=>w.has(x)).length;
+ const best=ph.map((o,k)=>({...o,k,n:qw.reduce((a,x)=>a+(ws[k].has(x)?1/df(x):0),0)})).filter(o=>o.n>0);
+ const top=Math.max(0,...best.map(o=>o.n));
+ return best.filter(o=>o.n>=top/2).sort((a,b)=>b.n-a.n||a.k-b.k).slice(0,3).sort((a,b)=>a.k-b.k).map(o=>o.t+' : '+o.p);
+}
 function reglesHTML(){
  const g=view.rg&&GM[view.rg];
  if(!g){
@@ -937,10 +950,10 @@ function reglesHTML(){
  <div class="rg-top"><span class="badge" style="background:${g.c}">${esc(ini(g.n))}</span><h2>${esc(g.n)}</h2></div>
  <section class="rg"><h3>Règle de score</h3><p>${esc(g.d)}</p></section>
  <section class="rg"><h3>Règle complète ${R?'':SOON}</h3>${R?R.map(([t,x])=>`<p><b>${esc(t)} :</b> ${esc(x)}</p>`).join('')+`<p class="hint">Résumé pour s'y retrouver : en cas de doute, la règle de ta boîte fait foi.</p>`:`<p class="hint">Le résumé complet (but, mise en place, tour de jeu, fin de partie) arrive bientôt pour ce jeu.</p>`}</section>
- <section class="rg ask"><h3>Assistant des règles ${ok?'':SOON}</h3>
- <p class="hint">Pose une question sur les règles de ${esc(g.n)} : il ne répond qu'aux questions de règles. Gratuit, sans crédits.</p>
- <form id="askForm"><textarea id="askQ" rows="2" maxlength="500" placeholder="Ex. : que se passe-t-il en cas d'égalité ?" aria-label="Ta question sur les règles"></textarea><button id="askGo" class="${ok?'':'off'}">Demander</button></form>
- ${qa.map(x=>`<div class="qa"><b>${esc(x.q)}</b><p>${x.a==null?'…':esc(x.a)}</p></div>`).join('')}
+ <section class="rg ask"><h3>Assistant des règles</h3>
+ <p class="hint">Pose une question sur les règles de ${esc(g.n)} : il ne répond qu'aux questions de règles. Gratuit, sans crédits.${ok?' Les questions sont envoyées à Google Gemini.':` <br>Assistant IA ${SOON} : en attendant, il cherche la réponse dans la règle.`}</p>
+ <form id="askForm"><textarea id="askQ" rows="2" maxlength="500" placeholder="Ex. : que se passe-t-il en cas d'égalité ?" aria-label="Ta question sur les règles"></textarea><button id="askGo">Demander</button></form>
+ ${qa.map(x=>`<div class="qa"><b>${esc(x.q)}</b>${x.a==null?'<p>…</p>':x.local?`${x.note?`<p class="hint">${esc(x.note)}</p>`:''}${x.a.map(t=>`<p>${esc(t)}</p>`).join('')}`:`<p>${esc(x.a)}</p>`}</div>`).join('')}
  </section>`;
 }
 function bindRegles(){
@@ -951,11 +964,12 @@ function bindRegles(){
  const f=$('#askForm');if(!f)return;
  f.onsubmit=async e=>{
   e.preventDefault();
-  if(!IA_READY())return toast("Bientôt : l'assistant des règles arrive très vite !");
   const g=GM[view.rg],t=$('#askQ').value.trim();if(t.length<3)return toast('Écris ta question');
   const l=qas[g.id]||(qas[g.id]=[]),x={q:t,a:null};l.unshift(x);render();
-  try{const j=await api({action:'regle',jeu:g.n,question:t,regles:[g.d,...(REGLES[g.id]||[]).map(r=>r.join(' : '))].join('\n')});x.a=j.reponse||"Pas de réponse, réessaie."}
-  catch(e){x.a=navigator.onLine===false?'Pas de connexion internet : réessaie plus tard.':"L'assistant n'a pas pu répondre, réessaie dans un moment."}
+  const local=note=>{const r=cherche(g,t);Object.assign(x,{local:true,a:r.length?r:["Je n'ai rien trouvé dans la règle résumée sur ce point : vérifie la règle de ta boîte."],note:r.length?note:''})};
+  if(!IA_READY())local('Trouvé dans la règle :');
+  else try{const j=await api({action:'regle',jeu:g.n,question:t,regles:[g.d,...(REGLES[g.id]||[]).map(r=>r.join(' : '))].join('\n')});x.a=String(j.reponse||'')||null;if(!x.a)throw new Error('vide')}
+  catch(e){const m=e&&e.message;local((navigator.onLine===false?'Pas de connexion internet. ':m==='quota'?'Limite de questions du jour atteinte. ':m==='cle'?"L'assistant n'est pas encore activé. ":"L'assistant n'a pas pu répondre. ")+'Trouvé dans la règle :')}
   if(view.tab==='regles'&&!view.p)render();
  };
 }
