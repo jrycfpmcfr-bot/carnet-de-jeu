@@ -1,8 +1,8 @@
 /* Carnet de jeu : fonctionne hors connexion.
    La page est d'abord demandée au réseau (pour avoir la dernière version), sinon prise dans le cache.
    La boîte à idées (script.google.com) n'est jamais mise en cache. */
-const CACHE = 'carnet-de-jeu-v2';
-const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'carnet-de-jeu-v3';
+const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'regles.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

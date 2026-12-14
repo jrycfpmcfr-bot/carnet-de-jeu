@@ -58,7 +58,7 @@ L'appli s'ouvre alors en plein écran et marche hors connexion (sauf la boîte �
 ## Règles et assistant
 
 Onglet **Règles** (ou bouton « 📖 Règles et assistant » dans une partie) : la règle de score de chaque jeu, la règle complète et un assistant qui répond seulement aux questions sur les règles.
-La règle complète et l'assistant sont marqués **Bientôt** : ils s'activeront avec la prochaine version du script Google.
+La règle complète de chaque jeu est un résumé (fichier `regles.js`) ; Carnaval reste « Bientôt » faute de règle. L'assistant est marqué **Bientôt** : il s'activera avec la prochaine version du script Google.
 
 ## Boîte à idées
 Onglet « Boîte à idées » : chacun propose une idée et vote 👍 / 👎 / 🤷, sans compte.
