@@ -98,7 +98,7 @@ tfoot td.lead{color:var(--red)}
 .rank i{display:block;height:12px;border-radius:6px;background:var(--blue)}
 .rank div:first-child i{background:var(--red)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:10;padding:0}
-.modal[hidden]{display:none}
+.modal[hidden],.game[hidden]{display:none}
 .box{background:var(--paper);width:min(560px,100%);max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px 24px}
 @media(min-width:700px){.modal{place-items:center}.box{border-radius:20px}}
 .box h3{font-size:28px;margin-bottom:12px}
@@ -126,6 +126,16 @@ tfoot td.lead{color:var(--red)}
 .top .gear .ico-noel{display:none}
 :root[data-saison=noel] .top .gear .ico-cog{display:none}
 :root[data-saison=noel] .top .gear .ico-noel{display:block;color:#c1121f}
+.rg{background:var(--paper);border-radius:16px;padding:16px;margin-bottom:14px}
+.rg h3{font-size:20px;margin:0 0 8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.rg p{margin:6px 0;color:var(--ink);line-height:1.45}
+.rg .hint{color:var(--mut);font-size:14px}
+.rg-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.rg-top h2{font-size:clamp(26px,6vw,40px);margin:0}
+.rg-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.ask textarea{width:100%;box-sizing:border-box;margin:8px 0}
+.qa{border-top:1px solid color-mix(in srgb,var(--mut) 30%,transparent);padding-top:10px;margin-top:10px}
+.qa b{display:block}
 .soon{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--mut);color:var(--paper);font-size:12px;font-weight:800;vertical-align:middle}
 button.off{opacity:.6}
 input:disabled{opacity:.55}
@@ -502,9 +512,9 @@ function render(){
  const p=view.p&&P(view.p);
  $('#back').hidden=!p;
  $('#ttl').textContent=p?p.name:'Carnet de jeu';
- const jou=!p&&view.tab==='joueurs',enc=!p&&view.tab==='encours',idees=!p&&view.tab==='idees',moi=false,hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
- $('#app').innerHTML=p?partyHTML(p):idees?ideasHTML():moi?moiHTML():hist?histHTML():stats?statsHTML():enc?encoursHTML():jou?joueursHTML():homeHTML();
- if(p)bindParty(p);else if(idees)bindIdeas();else if(moi)bindMoi();else if(hist)bindHist();else if(enc)bindParties();else if(stats)bindStats();else if(jou)bindJoueurs();else bindHome();
+ const jou=!p&&view.tab==='joueurs',enc=!p&&view.tab==='encours',idees=!p&&view.tab==='idees',regles=!p&&view.tab==='regles',moi=false,hist=!p&&view.tab==='hist',stats=!p&&view.tab==='stats';
+ $('#app').innerHTML=p?partyHTML(p):regles?reglesHTML():idees?ideasHTML():moi?moiHTML():hist?histHTML():stats?statsHTML():enc?encoursHTML():jou?joueursHTML():homeHTML();
+ if(p)bindParty(p);else if(regles)bindRegles();else if(idees)bindIdeas();else if(moi)bindMoi();else if(hist)bindHist();else if(enc)bindParties();else if(stats)bindStats();else if(jou)bindJoueurs();else bindHome();
  if(!p)bindTabs();
  hot();
 }
@@ -565,7 +575,7 @@ function partyHTML(p){
  <div class="sheet-h"><span class="badge" style="background:${g.c}">${esc(ini(p.name))}</span><h2>${esc(p.name)}</h2><div class="chips">${chips}</div></div>
  ${end?`<div class="win">🏆 ${esc(p.players[o[0]])} gagne avec ${tt[o[0]]} points<div class="row"><button id="revanche">Revanche</button><button id="share">Partager le résultat</button></div></div>`:''}
  ${!end&&!p.rounds.length&&g.k==='r'?`<div class="first">${p.first?`🎲 ${esc(p.first)} commence. <button class="ghost" id="first" style="min-height:34px;margin-left:6px">Relancer</button>`:`<button class="ghost" id="first">🎲 Tirer au sort qui commence</button>`}</div>`:''}
- <details class="rule"><summary>Règle de score</summary><p>${esc(g.d)}</p></details>
+ <details class="rule"><summary>Règle de score</summary><p>${esc(g.d)}</p><p><button class="ghost" id="toRules">📖 Règles et assistant</button></p></details>
  <div class="voice"><button class="mic" id="mic" hidden aria-label="Dicter les scores">${MIC}</button><form id="vf"><input id="vt" autocomplete="off" enterkeyhint="send" placeholder="Ex. : ${esc(ex)}" aria-label="Phrase de score"><button>OK</button></form><div class="heard" id="heard">${micHint()}</div></div>
  ${entryHTML(p)}
  <div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
@@ -578,6 +588,7 @@ function partyHTML(p){
 }
 function bindParty(p){
  const g=GM[p.g];
+ $('#toRules').onclick=()=>{view.tab='regles';view.rg=p.g;view.from=p.id;view.p=null;render();scrollTo(0,0)};
  const num=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;const n=Number(v);return isNaN(n)?null:n};
  document.querySelectorAll('[data-n]').forEach(el=>el.oninput=()=>{p.pending[+el.dataset.n]=num(el.value);saveLocal()});
  document.querySelectorAll('[data-n]').forEach(el=>el.onchange=()=>touch(p));
@@ -704,6 +715,7 @@ const TABS=[
  ['joueurs','Joueurs',SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.5.1 4.3 1.8 5 4.6"/>')],
  ['hist','Historique',SV('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7.5V12l3 2"/>')],
  ['stats','Stats',SV('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
+ ['regles','Règles',SV('<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M19 19v2H6"/><path d="M9 7h6M9 11h4"/>')],
  ['idees','Boîte à idées',SV('<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1.1.8 1.7v.5h6V16c0-.6.3-1.2.8-1.7A6.5 6.5 0 0 0 12 2.5z"/>')]];
 function tabsHTML(){
  const open=ideas.filter(x=>x.statut==='nouvelle'||x.statut==='en-cours').length;
@@ -900,13 +912,52 @@ function bindMoi(){
  $('#adminForm').onsubmit=e=>{e.preventDefault();const c=$('#adminCode').value.trim();lsSet('carnet-de-jeu-admin',c);toast(c?'Mode administrateur activé':'Mode administrateur désactivé');render()};
  $('#moiForm').onsubmit=e=>{e.preventDefault();const n=$('#moiNom').value.trim().slice(0,40);lsSet('carnet-de-jeu-prenom',n);toast(n?'Enchanté, '+n+' !':'Prénom effacé');render()};
 }
-function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;render();if(view.tab==='idees')loadIdeas()})}
+function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;if(view.tab==='regles'){view.rg=null;view.from=null}render();if(view.tab==='idees')loadIdeas()})}
 async function loadIdeas(){
  if(iState==='loading')return;
  iState='loading';iErr='';if(view.tab==='idees'&&!view.p&&!follow)render();
  try{const j=await api();ideas=j.ideas||[];ivotes=j.votes||[];SCRIPT_V=+j.version||1;iState='ok'}
  catch(e){iState='error';iErr=e&&e.message==='config'?'config':(navigator.onLine===false?'offline':'error')}
  if(!follow&&((view.tab==='idees'&&!view.p)||(view.p&&READY())))render();
+}
+/* ---------- Règles et assistant ---------- */
+/* REGLES[id] = [[titre, texte], …] : règles complètes, ajoutées jeu par jeu (sinon « Bientôt »). */
+const REGLES={};
+const IA_READY=()=>SCRIPT_V>=4;
+const qas={};
+function reglesHTML(){
+ const g=view.rg&&GM[view.rg];
+ if(!g){
+  const tiles=GAMES.filter(x=>!x.custom).map(x=>`<button class="game" data-rg="${x.id}"><span class="badge" style="background:${x.c}">${esc(ini(x.n))}</span><b>${esc(x.n)}</b><small>${REGLES[x.id]?'Règle complète':'Règle de score'}${REGLES[x.id]?'':' '+SOON}</small></button>`).join('');
+  return tabsHTML()+`<div class="hero"><div><h2>Règles</h2><p>Choisis un jeu pour lire sa règle et poser tes questions à l'assistant des règles.</p></div></div>
+ <input id="qr" type="search" placeholder="Chercher un jeu" aria-label="Chercher un jeu" style="margin-bottom:12px"><div class="games" id="rgames">${tiles}</div>`;
+ }
+ const R=REGLES[g.id],qa=qas[g.id]||[],ok=IA_READY();
+ return tabsHTML()+`<div class="rg-nav"><button class="ghost" id="rgAll">‹ Tous les jeux</button>${view.from&&P(view.from)?`<button class="ghost" id="rgBack">‹ Retour à la partie</button>`:''}</div>
+ <div class="rg-top"><span class="badge" style="background:${g.c}">${esc(ini(g.n))}</span><h2>${esc(g.n)}</h2></div>
+ <section class="rg"><h3>Règle de score</h3><p>${esc(g.d)}</p></section>
+ <section class="rg"><h3>Règle complète ${R?'':SOON}</h3>${R?R.map(([t,x])=>`<p><b>${esc(t)} :</b> ${esc(x)}</p>`).join('')+`<p class="hint">Résumé pour s'y retrouver : en cas de doute, la règle de ta boîte fait foi.</p>`:`<p class="hint">Le résumé complet (but, mise en place, tour de jeu, fin de partie) arrive bientôt pour ce jeu.</p>`}</section>
+ <section class="rg ask"><h3>Assistant des règles ${ok?'':SOON}</h3>
+ <p class="hint">Pose une question sur les règles de ${esc(g.n)} : il ne répond qu'aux questions de règles. Gratuit, sans crédits.</p>
+ <form id="askForm"><textarea id="askQ" rows="2" maxlength="500" placeholder="Ex. : que se passe-t-il en cas d'égalité ?" aria-label="Ta question sur les règles"></textarea><button id="askGo" class="${ok?'':'off'}">Demander</button></form>
+ ${qa.map(x=>`<div class="qa"><b>${esc(x.q)}</b><p>${x.a==null?'…':esc(x.a)}</p></div>`).join('')}
+ </section>`;
+}
+function bindRegles(){
+ document.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{view.rg=b.dataset.rg;view.from=null;render();scrollTo(0,0)});
+ const q=$('#qr');if(q)q.oninput=()=>{const v=words(q.value).join(' ');document.querySelectorAll('#rgames .game').forEach(b=>{b.hidden=v&&!words(GM[b.dataset.rg].n).join(' ').includes(v)})};
+ const all=$('#rgAll');if(all)all.onclick=()=>{view.rg=null;view.from=null;render();scrollTo(0,0)};
+ const bk=$('#rgBack');if(bk)bk.onclick=()=>{const id=view.from;view.rg=null;view.from=null;open(id)};
+ const f=$('#askForm');if(!f)return;
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  if(!IA_READY())return toast("Bientôt : l'assistant des règles arrive très vite !");
+  const g=GM[view.rg],t=$('#askQ').value.trim();if(t.length<3)return toast('Écris ta question');
+  const l=qas[g.id]||(qas[g.id]=[]),x={q:t,a:null};l.unshift(x);render();
+  try{const j=await api({action:'regle',jeu:g.n,question:t,regles:[g.d,...(REGLES[g.id]||[]).map(r=>r.join(' : '))].join('\n')});x.a=j.reponse||"Pas de réponse, réessaie."}
+  catch(e){x.a=navigator.onLine===false?'Pas de connexion internet : réessaie plus tard.':"L'assistant n'a pas pu répondre, réessaie dans un moment."}
+  if(view.tab==='regles'&&!view.p)render();
+ };
 }
 /* Fonctions qui demandent la nouvelle version du script Google : affichées « Bientôt » tant qu'il n'est pas mis à jour */
 let SCRIPT_V=0;
