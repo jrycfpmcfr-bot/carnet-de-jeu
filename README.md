@@ -5,7 +5,7 @@ Carnet de scores pour jeux de société, pensé pour le téléphone. Un seul fic
 ## Jeux inclus
 Odin, Sea Salt & Paper, Uno, Codenames, Carnaval, Skyjo, 6 qui prend !, Flip 7, Yams, 7 Wonders,
 Les Aventuriers du Rail, Wingspan, Belote, Tarot, Rami, Papayoo, Mölkky, Scrabble, Dixit, Carcassonne,
-Azul, Splendor, Love Letter, Dutch, Phase 10, Catan, Kingdomino, Saboteur, Time's Up, 6 qui prend ! Junior,
+Azul, Splendor, Love Letter, Dutch, Phase 10, Catan, Kingdomino, Saboteur, Skull King, Time's Up, 6 qui prend ! Junior,
 et un « Jeu libre ».
 
 ## Remplir à la voix

@@ -255,6 +255,7 @@ const GAMES=[
 {id:'catan',n:'Catan',k:'r',w:'high',t:10,min:3,max:6,c:'#e67700',d:"Points de victoire : colonie 1, ville 2, plus longue route 2, plus grande armée 2, carte Point de victoire 1. Premier à 10 points (pendant son tour). Note les points gagnés ou perdus au fil de la partie."},
 {id:'kingdo',n:'Kingdomino',k:'r',w:'high',t:0,min:2,max:4,c:'#2f9e44',d:"Décompte final : chaque territoire rapporte son nombre de cases × son nombre de couronnes. Variantes : +10 « Harmonie » (royaume complet 5×5), +10 « Empire du milieu » (château au centre)."},
 {id:'sabot',n:'Saboteur',k:'r',w:'high',t:0,min:3,max:10,c:'#5c3d2e',d:"Une partie se joue en 3 manches. Chacun note les pépites d'or gagnées (cartes de 1 à 3 pépites) ; le plus de pépites après la 3e manche gagne."},
+{id:'skull',n:'Skull King',k:'r',w:'high',t:0,min:2,max:8,c:'#1d3557',d:"10 manches (manche n = n cartes). Mise réussie : 20 points par pli gagné, plus les bonus. Mise ratée : −10 par pli d'écart. Mise 0 réussie : +10 × numéro de manche ; ratée : −10 × numéro de manche. Le plus de points après la 10e manche gagne."},
 {id:'timesup',n:"Time's Up",k:'r',w:'high',t:0,teams:['Équipe A','Équipe B'],min:2,max:4,c:'#9c36b5',d:"3 manches (description libre, un seul mot, mime). Chaque carte devinée = 1 point pour l'équipe. Le plus de points après la 3e manche gagne."},
 {id:'6qpj',n:'6 qui prend ! Junior',k:'r',w:'low',t:0,min:2,max:10,c:'#f76707',d:"Note les jetons ou les têtes de vache ramassés à chaque manche. Par défaut, le moins de points gagne : adapte l'objectif à votre règle."},
 {id:'libre',n:'Jeu libre',k:'r',w:'high',t:0,min:1,max:12,c:'#1b1a17',custom:true,d:"N'importe quel jeu : tu choisis le nom, qui gagne et l'objectif."}
@@ -284,6 +285,7 @@ const CALC={
  catan:[C('Colonie +1',1),C('Ville +2',2),C('Route +2',2),C('Armée +2',2),C('Carte PV +1',1),C('Perdu −2',-2)],
  kingdo:[...rng(1,6,x=>C('+'+x,x)),C('+8',8),C('+10',10),C('+12',12),C('+15',15),C('+20',20),C('Harmonie +10',10),C('Centre +10',10)],
  sabot:[C('1 pépite',1),C('2 pépites',2),C('3 pépites',3)],
+ skull:[C('Pli +20',20),C('Écart −10',-10),C('Mise 0 : +10',10),C('Mise 0 ratée : −10',-10),C('14 couleur +10',10),C('14 noir +20',20),C('Sirène prise +20',20),C('Pirate pris +30',30),C('Skull King pris +40',40),C('Butin +20',20)],
  timesup:[C('+1',1),C('+2',2),C('+3',3),C('+5',5),C('+10',10)]
 };
 

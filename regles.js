@@ -178,6 +178,14 @@ sabot: [
  ['Tour de jeu', "Joue une carte puis pioche : un chemin depuis l'échelle, une carte qui casse ou répare un outil (un joueur à l'outil cassé ne peut plus poser de chemin), un éboulement (retire un chemin) ou une carte plan (regarde une des 3 cartes d'arrivée). Ou défausse une carte."],
  ['Fin de manche', "Si un chemin atteint l'or, les chercheurs se partagent des cartes pépites (1 à 3). Sinon, quand plus personne ne peut jouer, les saboteurs gagnent des pépites."]
 ],
+skull: [
+ ['But', "Annoncer exactement le nombre de plis que l'on va gagner. Le plus de points après 10 manches gagne."],
+ ['Matériel', "Cartes de 4 couleurs de 1 à 14 (le noir, le Jolly Roger, est l'atout), plus des cartes spéciales : Fuite (drapeau blanc), Pirates, Sirènes, Tigresse, Skull King, et selon l'édition Butin et Kraken / Baleine blanche."],
+ ['Déroulement', "À la manche 1, chacun reçoit 1 carte, à la manche 2, 2 cartes, et ainsi de suite jusqu'à 10. Après avoir regardé ses cartes, tout le monde annonce en même temps (poing fermé, « Yo-ho-ho ! ») combien de plis il pense gagner."],
+ ['Les plis', "Il faut fournir la couleur demandée si possible (les cartes spéciales peuvent toujours être jouées). La plus forte carte de la couleur demandée gagne, sauf atout noir. Les Pirates battent toutes les cartes numérotées, le Skull King bat les Pirates, et les Sirènes battent le Skull King (mais perdent contre les Pirates). Fuite : ne gagne jamais (sauf si tout le monde fuit). Tigresse : au choix Pirate ou Fuite."],
+ ['Points', "Mise réussie (1 ou plus) : 20 points par pli gagné, plus les bonus. Mise ratée : −10 par pli d'écart, sans bonus. Mise 0 réussie : 10 × numéro de manche ; ratée : −10 × numéro de manche."],
+ ['Bonus', "Seulement si la mise est réussie : +10 par 14 de couleur gagné, +20 pour le 14 noir, +20 par Sirène prise avec un Pirate, +30 par Pirate pris avec le Skull King, +40 pour le Skull King pris avec une Sirène. Butin : +20 à chacun des deux joueurs liés s'ils réussissent tous les deux leur mise. Les valeurs peuvent varier selon l'édition."]
+],
 timesup: [
  ['But', "En équipes, faire deviner le plus de cartes à son équipe en 3 manches."],
  ['Tour de jeu', "Chaque joueur a 30 secondes pour faire deviner le plus de cartes à son équipe, puis le sablier passe à l'autre équipe."],
